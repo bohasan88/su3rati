@@ -41,7 +41,7 @@ function save(id, patch) {            // patch = null يحذف المستند ك
 function goLocal() {
   local = true; ready = true;
   try { docs = JSON.parse(localStorage.getItem(LS)) || {}; } catch { docs = {}; }
-  note(web ? "" : "الحفظ على هذا المتصفح فقط."); render(true);
+  note(web ? "" : "الحفظ على هذا المتصفح فقط."); render(true); fixOld();
 }
 async function connect() {
   if (!window.claude?.use) return goLocal();
@@ -53,10 +53,23 @@ async function connect() {
     col = db.collection("data/users/" + me);
     col.onSnapshot(s => {
       docs = {}; s.docs.forEach(d => { docs[d.id] = d.data(); });
-      if (!s.metadata.fromCache) { const first = !ready; ready = true; s.docs.forEach(d => known.add(d.id)); for (const k of [...known]) if (!docs[k]) known.delete(k); clearTimeout(slow); note(""); render(first); }
+      if (!s.metadata.fromCache) { const first = !ready; ready = true; s.docs.forEach(d => known.add(d.id)); for (const k of [...known]) if (!docs[k]) known.delete(k); clearTimeout(slow); note(""); render(first); if (first) fixOld(); }
       else render();
     }, () => { clearTimeout(slow); ready = false; note("انقطع الاتصال بمكان الحفظ. حدّث الصفحة عشان تكمل."); });
   } catch { clearTimeout(slow); note("تعذّر فتح بياناتك. حدّث الصفحة."); }
+}
+
+// تصحيح طلبه صاحب التطبيق: منيو Portion تغيّر. يمس الأكلة المحفوظة ومفضلتها بس إذا عليها الأرقام القديمة بالضبط، والسجل السابق ما يتغير
+const FIXED = [["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
+function fixOld() {
+  const old = (x, n, v) => x?.n === n && ["k", "p", "c", "f"].every((m, i) => +x[m] === v[i]), pin = {}, jobs = [];
+  for (const [n, was, now] of FIXED) {
+    const v = { k: now[0], p: now[1], c: now[2], f: now[3] };
+    for (const id of Object.keys(docs)) if (id.startsWith("f-") && old(docs[id], n, was)) jobs.push([id, v]);
+    for (const [id, x] of Object.entries(docs.favs?.map || {})) if (old(x, n, was)) pin[id] = v;
+  }
+  const n = jobs.length; if (Object.keys(pin).length) jobs.push(["favs", { map: pin }]);
+  if (jobs.length) Promise.all(jobs.map(([id, v]) => save(id, v))).then(ok => n && ok.every(Boolean) && toast("تعدّلت أرقام Portion المحفوظة عندك"));
 }
 
 /* ---------- الحسابات ---------- */
