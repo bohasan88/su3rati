@@ -663,11 +663,12 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   luren: by("منيو لورين", "https://lurencompany.com", "، والمطعم كاتب إنها تقريبية وتختلف مع الإضافات."), fida: by("منيو مطعم فضة", "https://fidarestaurent.com", "."),
   pick: by("منيو Pick الرسمي", "https://orderpick.com/en", "."), ananas: by("منيو Ananas الرسمي", "https://www.ananaskw.com/en/menu", "."), lean: by("منيو Lean الرسمي", "https://www.orderlean.com", "."),
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
+  jsmk: by("موقع JSMK الرسمي", "https://jismik.store", ". بدون الحليب والإضافات."), tryone: by("صفحة المنتج في City Hypermarket", "https://www.cityhyper.com/protein-energy-bars/", "، والسعرات من Lulu وطلبات. ما لقينا موقع رسمي، فقارنها بالملصق أول مرة."),
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
 const kept = n => mine("f-").find(x => norm(x.n) === norm(n));   // أكلة مطعم محفوظة بقائمته
-const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f.n)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f.n) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(f.src === "mates" ? "الجمعية" : Db.house(f.src) || "البيت")}`}</button>` : "";
+const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f.n)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f.n) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.shop(f.src) ? "الجمعية" : Db.house(f.src) || "البيت")}`}</button>` : "";
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
@@ -747,7 +748,7 @@ const act = {
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
   keepdb: (d, b) => {                    // تروح لقائمة المطعم نفسه في «المطاعم»، ومنتج البروتين للجمعية
-    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], shop = f.src === "mates", h = Db.house(f.src), t = shop ? `«الجمعية»، ${SEC.shop.snack}` : h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
+    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], shop = Db.shop(f.src), h = Db.house(f.src), t = shop ? `«الجمعية»، ${SEC.shop.snack}` : h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
     const id = "f-" + uid(), done = on => document.querySelectorAll('[data-a="keepdb"]').forEach(x => { if (x.dataset.n === d.n) { x.dataset.was ||= x.textContent; x.textContent = on ? "محفوظة" : x.dataset.was; x.setAttribute("aria-pressed", on); } });
     save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? "snack" : h }) }).then(ok => { if (!ok) return; done(true); toast(`انحفظت في ${t}`, () => save(id, null).then(ok => ok && done(false))); });
   },
