@@ -1,4 +1,4 @@
-// البحث في قاعدة المنتجات: db/t فهرس الكلمات، db/r المنتجات، db/c الباركود، db/f أكل عام، db/kw4 مطاعم الكويت، db/v مفردات
+// البحث في قاعدة المنتجات: db/t فهرس الكلمات، db/r المنتجات، db/c الباركود، db/f أكل عام، db/kw5 مطاعم الكويت، db/v مفردات
 const Db = (() => {
   const r1 = x => Math.round(x * 10) / 10, norm = s => toks(s).join(" ");
   const J = new Map(), get = f => { if (!J.has(f)) { J.set(f, fetch("db/" + f + ".json").then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { J.delete(f); throw e; })); if (J.size > 90) for (const k of J.keys()) if (/^[rt]\//.test(k)) { J.delete(k); break; } } return J.get(f); };
@@ -43,15 +43,15 @@ const Db = (() => {
     return r.sort((a, b) => b[1] - a[1]).slice(0, 8).map((z, i) => ({ ...food(z[0]), ...(!i && M.length < 3 && toks(z[0][0].split(",")[0]).length === 1 && /, (raw|NFS|plain)/.test(z[0][0]) && { basic: 1 }) }));
   }
   // مطاعم الكويت: كل كلمة لازم تركب على اسم الصنف أو المطعم
-  const HOUSE = { luren: ["لورين", "لورين لورن luren lauren"], fida: ["فضة", "فضه فضا مطعم fida"], pick: ["Pick", "بيك بك pick"], ananas: ["Ananas", "اناناس انناس ananas"], lean: ["Lean", "لين lean"], balance: ["Balance Kitchen", "بالانس بالنس بلانس كيتشن balance kitchen"], locarb: ["LoCarb", "لوكارب لو كارب locarb"], lineupfit: ["LineUpFit", "لاين اب فت lineupfit"], naya: ["Naya", "نايا نايه نيا naya"], portion: ["Portion", "بورشن بورشين بورتشن portion"], kisr: ["", "اكل كويتي اكلات كويتيه kuwaiti"] };
+  const HOUSE = { luren: ["لورين", "لورين لورن luren lauren"], fida: ["فضة", "فضه فضا مطعم fida"], pick: ["Pick", "بيك بك pick"], ananas: ["Ananas", "اناناس انناس ananas"], lean: ["Lean", "لين lean"], balance: ["Balance Kitchen", "بالانس بالنس بلانس كيتشن balance kitchen"], locarb: ["LoCarb", "لوكارب لو كارب locarb"], lineupfit: ["LineUpFit", "لاين اب فت lineupfit"], naya: ["Naya", "نايا نايه نيا naya"], portion: ["Portion", "بورشن بورشين بورتشن portion"], mates: ["Mates", "ميتس مايتس ميتز mates"], kisr: ["", "اكل كويتي اكلات كويتيه kuwaiti"] };
   let K = null; async function kuwait(M) {
-    try { K ||= (await get("kw4")).map(x => [x, toks(x[0]), toks(x[1]), toks(HOUSE[x[2]][1] + " " + x[8])]); } catch { return []; } const r = [];
+    try { K ||= (await get("kw5")).map(x => [x, toks(x[0]), toks(x[1]), toks(HOUSE[x[2]][1] + " " + x[8])]); } catch { return []; } const r = [];
     M = M.map(m => { const w = [...m.keys()][0]; return /^و[ء-ي]{3}/.test(w) ? new Map([...m, [w.slice(1), .95]]) : m; });   // واو العطف
     const one = (m, t, last) => { let b = 0; for (const w of t) { b = Math.max(b, m.get(w) || 0); if (last && last.length > 2 && w.startsWith(last)) b = Math.max(b, .85); } return b > .74 ? b : 0; };
     const heardAs = (m, t) => { const w = [...m.keys()][0]; return w >= "\u0600" && w.length > 3 && t.some(x => x.length > 3 && Speech.near(w, x) > .9) ? .8 : 0; };   // أسماء إنجليزية بس
     const en = [...M.at(-1).keys()][0] < "\u0600"; for (const [x, a, e, h] of K) { let s = 0, ok = true, own = 0; M.forEach((m, i) => { const l = i === M.length - 1 && [...m.keys()][0], n = Math.max(one(m, a, l), one(m, e, l), a.some(w => w >= "\u0600") ? 0 : heardAs(m, e)), z = Math.max(n, .9 * one(m, h, l)); if (!z) ok = false; if (n) own = 1; s += z; }); if (ok) r.push([x, s / M.length + own * .4 * Math.min(1, M.length / a.length) + (M.some(m => h.includes([...m.keys()][0])) ? 1 : 0)]); }   // اسم المطعم بالضبط: أصنافه أول
     const whole = M.some(m => [...m.keys()][0].length > 2 && Object.values(HOUSE).some(h => toks(h[1]).includes([...m.keys()][0])));   // كتب اسم المطعم: قائمته كلها
-    return r.sort((a, b) => b[1] - a[1]).slice(0, whole ? 250 : 15).map(([[a, e, at, k, p, c, f, g]]) => ({ n: (en ? e : a).slice(0, 80) + (HOUSE[at][0] && ` (${en && { luren: "Luren", fida: "Fida" }[at] || HOUSE[at][0]})`), u: g ? (at === "kisr" ? "" : "حصة ") + g + " غ" : "وجبة", g, k, p, c, f, src: at }));
+    return r.sort((a, b) => b[1] - a[1]).slice(0, whole ? 250 : 15).map(([[a, e, at, k, p, c, f, g]]) => ({ n: (en ? e : a).slice(0, 80) + (HOUSE[at][0] && ` (${en && { luren: "Luren", fida: "Fida" }[at] || HOUSE[at][0]})`), u: g ? ({ kisr: "", mates: "بار " }[at] ?? "حصة ") + g + " غ" : at === "mates" ? "حبة" : "وجبة", g, k, p, c, f, src: at }));
   }
   const code = async c => { const m = await get("m"), i = (await get("c/" + Number(c) % m.sh))[Number(c)]; return i == null ? null : product(await row(i)); };
   return { find, code, get, toks, house: at => HOUSE[at]?.[0] || "" };

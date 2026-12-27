@@ -663,11 +663,11 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   luren: by("منيو لورين", "https://lurencompany.com", "، والمطعم كاتب إنها تقريبية وتختلف مع الإضافات."), fida: by("منيو مطعم فضة", "https://fidarestaurent.com", "."),
   pick: by("منيو Pick الرسمي", "https://orderpick.com/en", "."), ananas: by("منيو Ananas الرسمي", "https://www.ananaskw.com/en/menu", "."), lean: by("منيو Lean الرسمي", "https://www.orderlean.com", "."),
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
-  portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.",
+  mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
 const kept = n => mine("f-").find(x => norm(x.n) === norm(n));   // أكلة مطعم محفوظة بقائمته
-const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f.n)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f.n) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.house(f.src) || "البيت")}`}</button>` : "";
+const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f.n)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f.n) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(f.src === "mates" ? "الجمعية" : Db.house(f.src) || "البيت")}`}</button>` : "";
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
@@ -675,7 +675,7 @@ async function dbFind(q) {
 }
 function dbShow() {
   const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
-  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), K = sec("مطاعم الكويت وأكلاتها", r.local, r.items.length + r.foods.length);
+  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), K = sec("مطاعم الكويت ومنتجاتها", r.local, r.items.length + r.foods.length);
   o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
 function partResults() {
@@ -746,10 +746,10 @@ const act = {
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
-  keepdb: (d, b) => {                    // تروح لقائمة المطعم نفسه في «المطاعم»
-    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], h = Db.house(f.src), t = h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
+  keepdb: (d, b) => {                    // تروح لقائمة المطعم نفسه في «المطاعم»، ومنتج البروتين للجمعية
+    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], shop = f.src === "mates", h = Db.house(f.src), t = shop ? `«الجمعية»، ${SEC.shop.snack}` : h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
     const id = "f-" + uid(), done = on => document.querySelectorAll('[data-a="keepdb"]').forEach(x => { if (x.dataset.n === d.n) { x.dataset.was ||= x.textContent; x.textContent = on ? "محفوظة" : x.dataset.was; x.setAttribute("aria-pressed", on); } });
-    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, w: h ? "out" : "home", ...(h && { s: h }) }).then(ok => { if (!ok) return; done(true); toast(`انحفظت في ${t}`, () => save(id, null).then(ok => ok && done(false))); });
+    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? "snack" : h }) }).then(ok => { if (!ok) return; done(true); toast(`انحفظت في ${t}`, () => save(id, null).then(ok => ok && done(false))); });
   },
   vpick: d => { const a = S.dlg.a, L = typed(), x = L[+d.n], f = x.opts[+d.j], g = x.g; L[+d.n] = g && !f.g ? { ...x, f, g: 0, q: 1 } : { ...x, f, q: g ? g / f.g : x.q || 1 }; const y = dlg.scrollTop; open_("voice", { ...a, m: +$("#meal").value, items: L }); dlg.scrollTop = y; },
   vdel: d => { const a = S.dlg.a; open_("voice", { ...a, m: +$("#meal").value, items: typed().filter((_, i) => i !== +d.n) }); },
