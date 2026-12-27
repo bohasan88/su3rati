@@ -454,7 +454,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   },
   amount(a) {
     const f = a.f;
-    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّحها أو احفظها</button>` : ""}${a.id ? "" : keepBtn(f, "", "sec")}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
+    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح أرقامها</button>` : ""}${a.id ? "" : keepBtn({ ...f, ...(a.bc && { bc: a.bc }) }, "", "sec")}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
   },
   food(a) {
     const f = a.f || {}, q = a.quick, own = mine("f-").filter(x => !x.bc);
@@ -681,8 +681,11 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
-const kept = n => mine("f-").find(x => norm(x.n) === norm(n));   // أكلة مطعم محفوظة بقائمته
-const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f.n)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f.n) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.shop(f.src) ? "الجمعية" : Db.house(f.src) || "البيت")}`}</button>` : "";
+const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
+const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
+const inPlace = x => { const w = placeOf(x), s = w && secOf(x, w); return `«${PLACES[w] || "بدون مكان"}»${s ? "، " + (SECS[s] || s) : ""}`; };
+const keepBtn = (f, i, c) => (f.src || f.bc) && !f.id ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.house(f.src) && !Db.shop(f.src) ? Db.house(f.src) : PLACES[keepTo(f).w])}`}</button>` : "";
+const keepAt = x => { const w = placeOf(x), s = secOf(x, w); return `<label>المكان<select data-kp="w">${placeOpts(w)}</select></label>` + (SEC[w] ? `<label>القسم<select data-kp="s">${secOpts(w, s)}</select></label>` : w ? `<label>المطعم أو الماركة<input data-kp="s" list="krests" value="${esc(s)}" maxlength="40" autocomplete="off"></label><datalist id="krests">${outNames().map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""); };
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
@@ -767,14 +770,16 @@ const act = {
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbcat: d => { dbLast.cat = d.s; dbShow(); $(`#menu [data-s="${d.s}"]`)?.focus({ preventScroll: true }); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
-  keepdb: (d, b) => {                    // تروح لقائمة المطعم نفسه في «المطاعم»، ومنتج البروتين للجمعية
-    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], shop = Db.shop(f.src), h = Db.house(f.src), sec = Db.sec(f), t = shop ? `«الجمعية»، ${SEC.shop[sec]}` : h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
-    const id = "f-" + uid(), done = on => document.querySelectorAll('[data-a="keepdb"]').forEach(x => { if (x.dataset.n === d.n) { x.dataset.was ||= x.textContent; x.textContent = on ? "محفوظة" : x.dataset.was; x.setAttribute("aria-pressed", on); } });
-    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? sec : h }) }).then(ok => { if (!ok) return; done(true); toast(`انحفظت في ${t}`, () => save(id, null).then(ok => ok && done(false))); });
+  keepdb: (d, b) => {                    // ينحفظ بمكانه المقترح، وتحته يختار البيت أو الجمعية أو أي مطعم
+    const a = S.dlg.a, f = d.n === "" ? { ...a.f, ...(a.bc && { bc: a.bc }) } : dbLast.L[+d.n], had = kept(f), id = had?.id || "f-" + uid();
+    const row = b.closest(".item, .acts"), shut = () => dlg.querySelectorAll(".keepat").forEach(x => x.remove()), open = () => { shut(); row.insertAdjacentHTML("afterend", `<div class="form keepat" data-id="${esc(id)}">${keepAt({ ...docs[id], id })}</div>`); };
+    const done = on => { b.dataset.was ||= on ? b.textContent : "احفظ"; b.textContent = on ? "محفوظة" : b.dataset.was; b.setAttribute("aria-pressed", on); };
+    if (had) { if (row.nextElementSibling?.matches(".keepat")) return shut(); open(); return toast(`موجودة في ${inPlace(had)}`); }
+    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, ...(f.bc && { bc: f.bc }), ...keepTo(f) }).then(ok => { if (!ok) return; done(true); open(); toast(`انحفظت في ${inPlace({ ...docs[id], id })}`, () => save(id, null).then(ok => { if (ok) { done(false); shut(); } })); });
   },
   vpick: d => { const a = S.dlg.a, L = typed(), x = L[+d.n], f = x.opts[+d.j], g = x.g; L[+d.n] = g && !f.g ? { ...x, f, g: 0, q: 1 } : { ...x, f, q: g ? g / f.g : x.q || 1 }; const y = dlg.scrollTop; open_("voice", { ...a, m: +$("#meal").value, items: L }); dlg.scrollTop = y; },
   vdel: d => { const a = S.dlg.a; open_("voice", { ...a, m: +$("#meal").value, items: typed().filter((_, i) => i !== +d.n) }); },
-  fix: () => { const { m, bc, f } = S.dlg.a, n = ` ${norm(f.n)} `, r = outNames().find(x => n.includes(` ${norm(x)} `)); open_("food", { m, bc, f, ...(r && { w: "out", r }) }); },   // Prolife من البحث تروح لماركتها
+  fix: () => { const { m, bc, f: g } = S.dlg.a, f = kept({ ...g, bc }) || g, n = ` ${norm(f.n)} `, r = outNames().find(x => n.includes(` ${norm(x)} `)); open_("food", { m, bc, f, ...(r && !f.w && { w: "out", r }) }); },   // Prolife من البحث تروح لماركتها
   link: () => { const { m, bc } = S.dlg.a, f = findFood($("#lk").value); if (f) { save(f.id, { bc }); open_("amount", { m, f }); } },
   brand: () => { open_("brand"); $("#bn").focus(); },
   delbrand: d => { const [id, n] = Object.entries(docs.places?.brands || {}).find(([, n]) => n && n.toLowerCase() === d.n) || []; if (id) save("places", { brands: { [id]: null } }).then(ok => ok && toast("انحذف " + n, () => save("places", { brands: { [id]: n } }))); },
@@ -868,7 +873,7 @@ const forms = {
   amount() {
     const { src, ...f } = S.dlg.a.f, { id, bc } = S.dlg.a, q = servings(f), m = +$("#meal").value; if (!q) return toast("اكتب كمية أكبر من صفر");
     close_(); if (id) return putDay({ e: { [id]: { q, m } } });
-    if (bc) save("f-" + uid(), { ...f, bc });      // المرة الجاية يطلع من أكلاته
+    if (bc && !kept({ ...f, bc })) save("f-" + uid(), { ...f, bc });      // المرة الجاية يطلع من أكلاته
     putMany([{ ...f, q }], m, "انضاف " + f.n);
   },
   food() {
@@ -968,7 +973,7 @@ async function restore(file) {            // النسخة تحل محل المو
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 if (web && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.storage?.persist?.()).catch(() => {});
 document.addEventListener("toggle", e => { const g = e.target.dataset?.g; if (g) opened[e.target.open ? "add" : "delete"](g); }, true);
-document.addEventListener("change", e => { if (e.target.id === "fw") { const w = e.target.value; $("#fsecl").hidden = !SEC[w]; $("#fsec").innerHTML = secOpts(w, ""); $("#frestl").hidden = e.target.value !== "out"; return; } const mv = e.target.dataset?.mv; if (mv && e.target.value) { const w = e.target.value; save(mv, { w }).then(ok => ok && toast("انتقلت إلى " + PLACES[w])); return; } if (e.target.id === "nview") { S.view = e.target.value; render(); } if (e.target.id === "am") { S.dlg.a.m = +e.target.value; dlg.querySelectorAll("[data-m]").forEach(b => { b.dataset.m = e.target.value; }); results(); } });
+document.addEventListener("change", e => { if (e.target.id === "fw") { const w = e.target.value; $("#fsecl").hidden = !SEC[w]; $("#fsec").innerHTML = secOpts(w, ""); $("#frestl").hidden = e.target.value !== "out"; return; } const kp = e.target.dataset?.kp; if (kp) { const o = e.target.closest(".keepat"), id = o.dataset.id, v = e.target.value.trim(); if (kp === "w" && !v) return; save(id, kp === "w" ? { w: v, s: "" } : { s: v }).then(ok => { if (!ok) return; const x = { ...docs[id], id }; if (kp === "w") { o.innerHTML = keepAt(x); o.querySelector("[data-kp=w]").focus(); } toast(`صارت في ${inPlace(x)}`); }); return; } const mv = e.target.dataset?.mv; if (mv && e.target.value) { const w = e.target.value; save(mv, { w }).then(ok => ok && toast("انتقلت إلى " + PLACES[w])); return; } if (e.target.id === "nview") { S.view = e.target.value; render(); } if (e.target.id === "am") { S.dlg.a.m = +e.target.value; dlg.querySelectorAll("[data-m]").forEach(b => { b.dataset.m = e.target.value; }); results(); } });
 document.addEventListener("change", e => { if (e.target.id === "jump" && /^\d{4}-\d\d-\d\d$/.test(e.target.value)) { S.date = e.target.value; render(); } });
 document.addEventListener("change", async e => {
   if (e.target.id !== "csv" || !e.target.files.length) return;
