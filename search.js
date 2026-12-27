@@ -54,5 +54,5 @@ const Db = (() => {
     return r.sort((a, b) => b[1] - a[1]).slice(0, whole ? 250 : 15).map(([[a, e, at, k, p, c, f, g]]) => ({ n: (en ? e : a).slice(0, 80) + (HOUSE[at][0] && ` (${en && { luren: "Luren", fida: "Fida" }[at] || HOUSE[at][0]})`), u: g ? (at === "kisr" ? "" : "حصة ") + g + " غ" : "وجبة", g, k, p, c, f, src: at }));
   }
   const code = async c => { const m = await get("m"), i = (await get("c/" + Number(c) % m.sh))[Number(c)]; return i == null ? null : product(await row(i)); };
-  return { find, code, get, toks };
+  return { find, code, get, toks, house: at => HOUSE[at]?.[0] || "" };
 })();

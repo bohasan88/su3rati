@@ -429,7 +429,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   },
   amount(a) {
     const f = a.f;
-    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح الأرقام</button>` : ""}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
+    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح الأرقام</button>` : ""}${a.id ? "" : keepBtn(f, "", "sec")}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
   },
   food(a) {
     const f = a.f || {}, q = a.quick, own = mine("f-").filter(x => !x.bc);
@@ -653,13 +653,15 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   naya: "الأرقام من صورة منيو Naya Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
+const kept = n => mine("f-").find(x => norm(x.n) === norm(n));   // أكلة مطعم محفوظة بقائمته
+const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f.n)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f.n) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.house(f.src) || "البيت")}`}</button>` : "";
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
   if ($("#q")?.value === q) { dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local] }; dbShow(); }
 }
 function dbShow() {
-  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button></div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
+  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
   const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), K = sec("مطاعم الكويت وأكلاتها", r.local, r.items.length + r.foods.length);
   o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
@@ -731,6 +733,11 @@ const act = {
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
+  keepdb: (d, b) => {                    // تروح لقائمة المطعم نفسه في «المطاعم»
+    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], h = Db.house(f.src), t = h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
+    const id = "f-" + uid(), done = on => document.querySelectorAll('[data-a="keepdb"]').forEach(x => { if (x.dataset.n === d.n) { x.dataset.was ||= x.textContent; x.textContent = on ? "محفوظة" : x.dataset.was; x.setAttribute("aria-pressed", on); } });
+    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, w: h ? "out" : "home", ...(h && { s: h }) }).then(ok => { if (!ok) return; done(true); toast(`انحفظت في ${t}`, () => save(id, null).then(ok => ok && done(false))); });
+  },
   vpick: d => { const a = S.dlg.a, L = typed(), x = L[+d.n], f = x.opts[+d.j], g = x.g; L[+d.n] = g && !f.g ? { ...x, f, g: 0, q: 1 } : { ...x, f, q: g ? g / f.g : x.q || 1 }; const y = dlg.scrollTop; open_("voice", { ...a, m: +$("#meal").value, items: L }); dlg.scrollTop = y; },
   vdel: d => { const a = S.dlg.a; open_("voice", { ...a, m: +$("#meal").value, items: typed().filter((_, i) => i !== +d.n) }); },
   fix: () => { const { m, bc, f } = S.dlg.a; open_("food", { m, bc, f }); },
