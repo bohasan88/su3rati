@@ -678,7 +678,7 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
   jsmk: by("موقع JSMK الرسمي", "https://jismik.store", ". بدون الحليب والإضافات."), tryone: by("صفحة المنتج في City Hypermarket", "https://www.cityhyper.com/protein-energy-bars/", "، والسعرات من Lulu وطلبات. ما لقينا موقع رسمي، فقارنها بالملصق أول مرة."),
   kfm: by("موقع شركة المطاحن الكويتية", "https://www.kuwaitflourmills.com/Home/Products/ProductsDetail", ". الأصناف اللي الموقع ما كتب سعراتها، حسبناها من البروتين والكارب والدهون المكتوبة."), kdd: by("متجر KDD الرسمي", "https://eshop.kddc.com/en/", "."), kdcow: by("متجر KDCow الرسمي", "https://order.kdcow.com", " وملصقات منتجاته."),
-  mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.",
+  mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
 const kept = n => mine("f-").find(x => norm(x.n) === norm(n));   // أكلة مطعم محفوظة بقائمته
@@ -689,12 +689,12 @@ async function dbFind(q) {
   if ($("#q")?.value === q) { const menu = r.local.length > 15 ? r.local.filter(Db.inMenu) : []; dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local], menu, cats: Db.cats(menu) }; dbShow(); }
 }
 function dbShow() {
-  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
+  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع المنيو أو الملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
   const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), from = r.items.length + r.foods.length, menu = r.cats?.length > 1, box = $("#menu");   // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
   const rest = menu ? r.local.map((f, i) => Db.inMenu(f) ? "" : row(f, i + from)).join("") : "", K = menu ? rest && `<div class="head hist"><h2>مطاعم الكويت ومنتجاتها</h2></div>` + rest : sec("مطاعم الكويت ومنتجاتها", r.local, from);
   if (menu && box) {
-    const own = document.querySelectorAll("#res > .item").length, C = [...(own ? [["own", "عندك", own]] : []), ...r.cats]; if (!C.some(c => c[0] === r.cat)) r.cat = (own ? C[0] : C.find(c => c[2] > 4) || C[0])[0];
-    box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${k}" aria-pressed="${k === r.cat}">${t} <small>${n}</small></button>`).join("")}</div>` + r.local.map((f, i) => Db.inMenu(f) && Db.sec(f) === r.cat ? row(f, i + from) : "").join("");
+    const own = document.querySelectorAll("#res > .item").length, C = [...(own ? [["own", "عندك", own]] : []), ...r.cats]; if (!C.some(c => c[0] === r.cat)) r.cat = C[0][0];
+    box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${esc(k)}" aria-pressed="${k === r.cat}">${esc(t)} <small>${n}</small></button>`).join("")}</div>` + r.local.map((f, i) => Db.inMenu(f) && Db.sec(f) === r.cat ? row(f, i + from) : "").join("");
   }
   o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K || menu ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
