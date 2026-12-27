@@ -199,6 +199,8 @@ dialog:not(.page):not(.full){border-radius:16px;padding:16px}.fast3 button{borde
 .favs{display:block}.ren{flex:none;width:44px;height:44px;min-height:0!important;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--ac)}.ren svg{width:20px;height:20px}.big1{display:block;margin-top:16px}.big1 input{margin-top:6px}
 .tiles:not(:has(label)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .labpic{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:12px;margin-block:10px 14px}#labPic .acts{margin-top:10px}#labPic [aria-pressed=true]{outline:2px solid currentColor}#labOut.warn{font-weight:700}
+.bigmic{display:grid;place-items:center;width:112px;height:112px;margin:22px auto 14px;border-radius:50%;border:0;background:var(--m5);color:#10131a}.bigmic svg{width:46px;height:46px}.bigmic.on{animation:hear 1.3s ease-in-out infinite}@keyframes hear{50%{box-shadow:0 0 0 18px color-mix(in srgb,var(--m5) 28%,transparent)}}@media (prefers-reduced-motion:reduce){.bigmic.on{animation:none;box-shadow:0 0 0 12px color-mix(in srgb,var(--m5) 28%,transparent)}}
+.live{min-height:2.6em;text-align:center;font-size:1.25rem;font-weight:700;overflow-wrap:anywhere}#vOut.mid{text-align:center;width:auto}.heard{margin-block:0 6px;overflow-wrap:anywhere}.opts{display:flex;flex-wrap:wrap;gap:8px;margin-block:2px 12px}.opt{min-height:44px;padding:7px 12px;border-radius:12px;border:1px solid currentColor;background:none;color:inherit;font:inherit;text-align:start;max-width:100%;overflow-wrap:anywhere}.opt small{display:block;opacity:.75}.opt[aria-pressed=true]{outline:2px solid currentColor}#voice[hidden]{display:none}
 </style></head><body>
 <header class="in"><div class="top" id="top"></div><div id="hero"></div></header>
 <nav aria-label="الأقسام"><div id="nav"></div></nav>
@@ -206,7 +208,7 @@ dialog:not(.page):not(.full){border-radius:16px;padding:16px}.fast3 button{borde
 <main class="in" id="main"></main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="foods.js"></script>
+<script src="foods.js"></script><script src="speech.js"></script>
 <script src="export.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -1,4 +1,4 @@
-const C = "app-1", CORE = ["./", "app.js", "foods.js", "export.js", "manifest.json", "icon-192.png"];
+const C = "app-1", CORE = ["./", "app.js", "foods.js", "speech.js", "export.js", "manifest.json", "icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
