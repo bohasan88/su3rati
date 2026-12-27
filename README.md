@@ -2,5 +2,5 @@
 
 تطبيق ويب لتسجيل السعرات والماكروز. يتثبت على شاشة الجوال ويشتغل بدون نت، والبيانات تنحفظ على الجهاز نفسه.
 
-- قاعدة المنتجات في `db/` من [Open Food Facts](https://world.openfoodfacts.org) برخصة [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)، وأرقام الأكل العام والمطاعم في `db/f.json` من [USDA FoodData Central](https://fdc.nal.usda.gov) (ملكية عامة).
+- قاعدة المنتجات في `db/` من [Open Food Facts](https://world.openfoodfacts.org) برخصة [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)، وأرقام الأكل العام والمطاعم في `db/f.json` من [USDA FoodData Central](https://fdc.nal.usda.gov) (ملكية عامة). وأرقام مطاعم الكويت وأكلاتها في `db/kw.json` من منيو [لورين](https://lurencompany.com) ومنيو [مطعم فضة](https://fidarestaurent.com) وجدول [معهد الكويت للأبحاث العلمية](https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf).
 - قارئ ملصق القيم في `label/`، ورخص مكوناته في `label/LICENSES.md`.

@@ -429,7 +429,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   },
   amount(a) {
     const f = a.f;
-    return top_(esc(f.n)) + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح الأرقام</button>` : ""}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
+    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح الأرقام</button>` : ""}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
   },
   food(a) {
     const f = a.f || {}, q = a.quick, own = mine("f-").filter(x => !x.bc);
@@ -532,7 +532,7 @@ function fitted(x) {                    // الوزن على وزن الحصة،
   if (g && !f) said += ` ${r1(g)} غ`; return { said, opts, f, k, g, q: g && f ? g / f.g : g ? 1 : q || 1 };
 }
 async function heard(T, a) {            // T: احتمالات السمّاع لنفس الكلام
-  $("#mic")?.classList.remove("on"); $("#vOut").textContent = "أدوّر أرقامها..."; const L = choices(), r = Speech.best(T, L, FOODS); await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), G = z.foods.slice(0, 2), P = z.part && G.length ? [] : z.items; x.opts = [...x.opts.filter(o => !o.about || !G.length), ...G, ...P].slice(0, 9); } catch { } }));
+  $("#mic")?.classList.remove("on"); $("#vOut").textContent = "أدوّر أرقامها..."; const L = choices(), r = Speech.best(T, L, FOODS); await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), W = z.local.slice(0, 3), G = [...W, ...z.foods.slice(0, W.length ? 1 : 2)], P = z.part && G.length ? [] : z.items; x.opts = [...x.opts.filter(o => !o.about || !G.length), ...G, ...P].slice(0, 9); } catch { } }));
   let items = r.items.map(fitted);
   if (asks && items.some(x => !x.f && !x.k)) try { const v = await understand(T[0], L); if (v.length && v.filter(x => x.f).length > items.filter(x => x.f).length) items = v.map(x => ({ q: 1, ...x, said: x.said || x.f.n })); } catch { }
   if (S.dlg?.a === a) open_("voice", { m: a.m, t: [a.was, r.text].filter(Boolean).join("، "), items: [...(a.keep || []), ...items] });
@@ -646,15 +646,19 @@ function results() {
   if (q) h += `<div id="dbres"></div><button type="button" class="sec" style="margin-top:16px" data-a="newfood" data-m="${a.m}">ما لقيتها؟ أضفها كأكلة جديدة</button>`;
   $("#res").innerHTML = h; clearTimeout(dbWait); if (q.length > 1) { const t = $("#q").value; if (dbLast?.q === t) dbShow(); else { $("#dbres").innerHTML = `<p class="mute" role="status">أدوّر في قاعدة المنتجات...</p>`; dbWait = setTimeout(() => dbFind(t), 350); } }
 }
+const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel="noopener">${t}</a>${x}`, SOURCE = {   // مصدر أرقام مطاعم الكويت
+  luren: by("منيو لورين", "https://lurencompany.com", "، والمطعم كاتب إنها تقريبية وتختلف مع الإضافات."), fida: by("منيو مطعم فضة", "https://fidarestaurent.com", "."),
+  kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
+};
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
-  let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], off: true }; }
-  if ($("#q")?.value === q) { dbLast = { q, ...r, L: [...r.items, ...r.foods] }; dbShow(); }
+  let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
+  if ($("#q")?.value === q) { dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local] }; dbShow(); }
 }
 function dbShow() {
   const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button></div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
-  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length);
-  o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B ? (r.part || r.foods[0]?.basic ? B + A : A + B) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
+  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), K = sec("مطاعم الكويت وأكلاتها", r.local, r.items.length + r.foods.length);
+  o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
 function partResults() {
   const q = norm($("#ps").value.trim()), L = partList().filter(x => q.split(/\s+/).every(w => hay(x).includes(w))).slice(0, 60);

@@ -1,4 +1,4 @@
-// البحث في قاعدة المنتجات: db/t فهرس الكلمات، db/r المنتجات، db/c الباركود، db/f أكل عام، db/v مفردات
+// البحث في قاعدة المنتجات: db/t فهرس الكلمات، db/r المنتجات، db/c الباركود، db/f أكل عام، db/kw مطاعم الكويت، db/v مفردات
 const Db = (() => {
   const r1 = x => Math.round(x * 10) / 10, norm = s => toks(s).join(" ");
   const J = new Map(), get = f => { if (!J.has(f)) { J.set(f, fetch("db/" + f + ".json").then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { J.delete(f); throw e; })); if (J.size > 90) for (const k of J.keys()) if (/^[rt]\//.test(k)) { J.delete(k); break; } } return J.get(f); };
@@ -27,20 +27,30 @@ const Db = (() => {
   const row = async i => { const m = await get("m"); return (await get("r/" + Math.floor(i / m.rows)))[i % m.rows]; };
   const words = q => { const W = toks(q).filter(w => !SKIP.has(w)); return W.length ? W : toks(q); };
   async function find(q, max = 20) {
-    q = brands(q); const W = words(q); if (!W.length) return { items: [], foods: [] };
+    q = brands(q); const W = words(q); if (!W.length) return { items: [], foods: [], local: [] };
     const M = await Promise.all(W.map((w, i) => same(w, i === W.length - 1 && !/\s$/.test(q)))), P = await Promise.all(M.map(posts));
     const need = P.filter(p => p.size), S = []; let part = need.length < W.length;
     const meet = L => { const [a, ...o] = [...L].sort((x, y) => x.size - y.size), r = []; if (a) for (const [i, s] of a) { let t = s; for (const p of o) { const z = p.get(i); if (!z) { t = 0; break; } t += z; } if (t) r.push([i, t / L.length]); } return r; };
     let H = meet(need); if (!H.length && need.length > 1) { part = true; need.forEach((_, d) => H.push(...meet(need.filter((_, i) => i !== d)))); }
     const seen = new Set(); H = H.sort((a, b) => b[1] - a[1] - (Math.log2(a[0] + 2e3) - Math.log2(b[0] + 2e3)) * -.05).filter(([i]) => !seen.has(i) && seen.add(i));
     const top = await Promise.all(H.slice(0, max * 2).map(async ([i, s]) => { const x = await row(i), t = toks(x[1] + " " + x[2]); return { x, s: s + .35 * Math.min(1, W.length / t.length) - Math.log2(i + 2e3) * .05 }; }));
-    const F = await foods(M); top.sort((a, b) => b.s - a.s); const names = new Set();
-    return { items: top.map(t => product(t.x)).filter(f => { const k = norm(f.n) + "|" + f.g + "|" + f.k; return !names.has(k) && names.add(k); }).slice(0, max), foods: F, part, total: H.length };
+    const F = await foods(M), local = await kuwait(M); top.sort((a, b) => b.s - a.s); const names = new Set();
+    return { items: top.map(t => product(t.x)).filter(f => { const k = norm(f.n) + "|" + f.g + "|" + f.k; return !names.has(k) && names.add(k); }).slice(0, max), foods: F, local, part, total: H.length };
   }
   let T = null; async function foods(M) {
     T ||= (await get("f")).map(x => [x, toks(x[0]), toks(x[0].split(",")[0]).length]); const r = [];
     for (const [x, t, lead] of T) { let s = 0, ok = true, first = 0; M.forEach((m, j) => { let b = 0, at = 9; t.forEach((w, i) => { const z = m.get(w) || 0; if (z > b) { b = z; at = i; } }); if (!b) ok = false; s += b; if (at === 0) first = 1; }); if (ok) r.push([x, s / M.length + .5 * M.length / t.length + .25 * first + (first && lead === 1 && /, (raw|NFS|plain)/.test(x[0]) ? .3 : 0) - (/without|substitute|imitation|baby|infant/i.test(x[0]) ? .2 : 0) + (x[7] ? .06 : 0)]); }
     return r.sort((a, b) => b[1] - a[1]).slice(0, 8).map((z, i) => ({ ...food(z[0]), ...(!i && M.length < 3 && toks(z[0][0].split(",")[0]).length === 1 && /, (raw|NFS|plain)/.test(z[0][0]) && { basic: 1 }) }));
+  }
+  // مطاعم الكويت: كل كلمة لازم تركب على اسم الصنف أو المطعم
+  const HOUSE = { luren: ["لورين", "لورين لورن luren lauren"], fida: ["فضة", "فضه فضا مطعم fida"], kisr: ["", "اكل كويتي اكلات كويتيه kuwaiti"] };
+  let K = null; async function kuwait(M) {
+    try { K ||= (await get("kw")).map(x => [x, toks(x[0]), toks(x[1]), toks(HOUSE[x[2]][1] + " " + x[8])]); } catch { return []; } const r = [];
+    M = M.map(m => { const w = [...m.keys()][0]; return /^و[ء-ي]{3}/.test(w) ? new Map([...m, [w.slice(1), .95]]) : m; });   // واو العطف
+    const one = (m, t, last) => { let b = 0; for (const w of t) { b = Math.max(b, m.get(w) || 0); if (last && last.length > 2 && w.startsWith(last)) b = Math.max(b, .85); } return b > .74 ? b : 0; };
+    const en = [...M.at(-1).keys()][0] < "\u0600"; for (const [x, a, e, h] of K) { let s = 0, ok = true; M.forEach((m, i) => { const l = i === M.length - 1 && [...m.keys()][0], z = Math.max(one(m, a, l), one(m, e, l), .9 * one(m, h, l)); if (!z) ok = false; s += z; }); if (ok) r.push([x, s / M.length + .4 * Math.min(1, M.length / a.length)]); }
+    const whole = M.some(m => [...m.keys()][0].length > 2 && Object.values(HOUSE).some(h => toks(h[1]).includes([...m.keys()][0])));   // كتب اسم المطعم: قائمته كلها
+    return r.sort((a, b) => b[1] - a[1]).slice(0, whole ? 200 : 8).map(([[a, e, at, k, p, c, f, g]]) => ({ n: (en ? e : a).slice(0, 80) + (HOUSE[at][0] && ` (${en ? { luren: "Luren", fida: "Fida" }[at] : HOUSE[at][0]})`), u: g ? (at === "kisr" ? "" : "حصة ") + g + " غ" : "وجبة", g, k, p, c, f, src: at }));
   }
   const code = async c => { const m = await get("m"), i = (await get("c/" + Number(c) % m.sh))[Number(c)]; return i == null ? null : product(await row(i)); };
   return { find, code, get, toks };
