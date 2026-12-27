@@ -650,6 +650,7 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   luren: by("منيو لورين", "https://lurencompany.com", "، والمطعم كاتب إنها تقريبية وتختلف مع الإضافات."), fida: by("منيو مطعم فضة", "https://fidarestaurent.com", "."),
   pick: by("منيو Pick الرسمي", "https://orderpick.com/en", "."), ananas: by("منيو Ananas الرسمي", "https://www.ananaskw.com/en/menu", "."), lean: by("منيو Lean الرسمي", "https://www.orderlean.com", "."),
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
+  naya: "الأرقام من صورة منيو Naya Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
