@@ -321,7 +321,7 @@ const ic = { day: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4", progress: "M4 20h16M6 16
   m0: "M4 18h16M7 18a5 5 0 0 1 10 0M12 5v4M4.5 9.5l2 2M19.5 9.5l-2 2", m1: "M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4", m2: "M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z", m3: "M12 8c-3-2.5-7-.5-7 4s3 8 5 8c1 0 1-.5 2-.5s1 .5 2 .5c2 0 5-3.5 5-8s-4-6.5-7-4zM12 8c0-2 1-4 3-5", m4: "M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3", m5: "M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9z",
   drop: "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z", run: "M3 12h4l3-7 4 14 3-7h4", scale: "M5 5h14v14H5zM8.5 10a5 5 0 0 1 7 0L12 13z", clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2", bolt: "M13 2L5 14h6l-1 8 9-13h-7z", mic: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3", code: "M4 6v12M8 6v12M11 6v12M15 6v12M17 6v12M20 6v12", fire: "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 3-5 0 2 1 3 2 3 1-3 0-6 1-9z" }, svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic[k]}"/></svg>`;
 function render(force) {
-  $("#nav").innerHTML = ["day", "progress", "plus"].map(k => k === "plus" ? `<button class="plus" data-a="plus" aria-label="إضافة سريعة">${svg(k)}</button>` : `<button data-a="tab" data-n="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "day" ? "home" : "bars")}${TABS[k]}</button>`).join("");
+  $("#nav").innerHTML = ["day", "progress", "eat", "plus"].map(k => k === "eat" ? `<button data-a="add" data-m="${nowMeal()}">${svg("m1")}أضف أكل</button>` : k === "plus" ? `<button class="plus" data-a="plus" aria-label="إضافة سريعة">${svg(k)}</button>` : `<button data-a="tab" data-n="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${svg(k === "day" ? "home" : "bars")}${TABS[k]}</button>`).join("");
   hero();
   const typing = $("#fs")?.value;
   if (force || !(S.tab === "goals" && $("#goals") || S.tab === "data" && $("#csv"))) $("#main").innerHTML = (views[S.tab] || views.day)();
@@ -732,7 +732,7 @@ const act = {
   naming: () => { skipped = new Set(); nextName(); }, skip: () => { skipped.add(sig(S.dlg.a.x)); nextName(); },
   day: d => { S.tab = "day"; S.trail = []; S.date = d.n; close_(); render(true); scrollTo(0, 0); },
   tab: d => { S.trail = ["day", "progress"].includes(d.n) ? [] : [...S.trail, S.tab]; S.tab = d.n; render(true); scrollTo(0, 0); }, go: d => { S.date = shift(S.date, +d.n); render(); }, span: d => { S.span = +d.n; render(); }, close: close_,
-  add: d => open_("add", { m: +d.m }), pick: d => look(fetch_("pick", d.id), S.dlg.a.m), peek: d => look(fetch_("fav", d.id), S.dlg.a.m),
+  add: (d, b) => open_("add", { m: b?.closest("#nav") ? nowMeal() : +d.m }), /* زر الشريط: وجبة الوقت الحالي */ pick: d => look(fetch_("pick", d.id), S.dlg.a.m), peek: d => look(fetch_("fav", d.id), S.dlg.a.m),
   again: d => look(fetch_("again", d.id), S.dlg.a.m),
   edit: d => { const e = day(S.date).e.find(x => x.id === d.id); if (e) look(e, e.m, d.id); },
   split: () => { const l = holdLook(); l.aim = sums(l).k; l.items = []; l.rest = null; l.dirty = l.keep = 1; l.nu = null; open_("look", l); },
