@@ -1,10 +1,10 @@
-const C = "app-1", CORE = ["./", "app.js", "foods.js", "speech.js", "export.js", "manifest.json", "icon-192.png"];
+const C = "app-1", CORE = ["./", "app.js", "foods.js", "speech.js", "search.js", "export.js", "manifest.json", "icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url); if (r.method !== "GET") return;
   const mine = u.origin === location.origin, font = /^fonts\.(googleapis|gstatic)\.com$/.test(u.host); if (!mine && !font) return;
-  e.respondWith(font || /\/bc\/|\/label\/.*(onnx|wasm|mjs|json)$/.test(u.pathname) ? stored(r) : fresh(r));
+  e.respondWith(font || /\/db\/|\/label\/.*(onnx|wasm|mjs|json)$/.test(u.pathname) ? stored(r) : fresh(r));
 });
 async function fresh(r) {              // الجديد من النت، وبدون نت من المحفوظ
   const c = await caches.open(C), stop = new AbortController(), t = setTimeout(() => stop.abort(), 5000);

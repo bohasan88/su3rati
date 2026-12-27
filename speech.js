@@ -167,6 +167,47 @@ popcorn=بوب كورن,بوبكورن/فشار
 sushi=سوشي
 melt=ملت,ميلت
 roll=رول
+mortadella=مرتديلا,مورتديلا,مرتدله,مرتدلا,مرتديله,مورتاديلا
+turkey=/ديك رومي,حبش
+lowfat=/قليل الدسم
+salami=سلامي
+boiled=بويلد/مسلوق,مسلوقه
+roasted=روستد/محمص
+bbq=باربكيو
+spinach=سبانش
+cheese=جبنه
+spread=/قابل للدهن
+labneh=لبنه
+biscuit=بسكويت,بسكوت
+ketchup=كاتشب,كتشب
+mayonnaise=مايونيز,مايونيس
+mustard=ماسترد,مسترد/خردل
+jam=/مربي
+tahini=/طحينه,راشي
+falafel=/فلافل
+beans=بينز/فاصوليا
+chickpeas=/حمص
+lentil=/عدس
+spinach=/سبانخ
+cucumber=/خيار
+pomegranate=/رمان
+pear=/كمثري
+peach=/خوخ
+grapes=/عنب
+kiwi=كيوي
+spaghetti=سباقيتي,سباغيتي,سباجيتي
+macaroni=مكروني
+lasagna=لازانيا
+noodles=نودلز
+indomie=اندومي,اندومى
+mcdonalds=ماكدونالدز,ماكدونالد,مكدونالدز,ماك
+burger=همبورجر,همبورقر
+kfc=كنتاكي,كي اف سي
+lamb=/غنم,خروف
+veal=/عجل
+liver=/كبده
+popsicle=/ايسكريم
+whey=واي بروتين,وي بروتين
 carrot=كاروت,كارت/جزر
 cheeseburger=تشيزبرجر,تشيز برجر,شيز برجر
 salmon=سالمن
@@ -203,10 +244,10 @@ pancakes=بانكيكس`;
   function snd(w) {
     if (memo.has(w)) return memo.get(w); let s;
     if (AR.test(w)) s = w.replace(/ه$/, "ا").replace(/تش/g, "4").replace(/[اوىيعءئؤ]+/g, "a").replace(/[^a4]/g, c => A[c] || "");
-    else s = w.replace(/'s$/, "s").replace(/^wr/, "r").replace(/^kn/, "n").replace(/tch|ch/g, "4").replace(/tion/g, "5n").replace(/sh/g, "5").replace(/ph/g, "f").replace(/th/g, "0").replace(/ck/g, "k").replace(/x/g, "ks").replace(/c(?=[eiy])/g, "s").replace(/g(?=e)/g, "j").replace(/([a-z])\1/g, "$1").replace(/(?<=..)e$/, "").replace(/[aeiouyw]+/g, "a").replace(/[b-z]/g, c => E[c] || "");
+    else s = w.replace(/'s$/, "s").replace(/kh/g, "X").replace(/gh/g, "G").replace(/^wr/, "r").replace(/^kn/, "n").replace(/tch|ch/g, "4").replace(/tion/g, "5n").replace(/sh/g, "5").replace(/ph/g, "f").replace(/th/g, "0").replace(/ck/g, "k").replace(/x/g, "ks").replace(/c(?=[eiy])/g, "s").replace(/g(?=e)/g, "j").replace(/([a-z])\1/g, "$1").replace(/(?<=..)e$/, "").replace(/[aeiouyw]+/g, "a").replace(/[b-z]/g, c => E[c] || "");
     memo.set(w, s); return s;
   }
-  const NEAR = { JG: .2, J4: .15, "54": .15, JK: .5, GK: .25, SZ: .25, TD: .4, "0S": .2, "0T": .3, HX: .2, J5: .35, "0D": .3 }, sub = (a, b) => a === b ? 0 : a === "a" || b === "a" ? 1.2 : NEAR[a + b] ?? NEAR[b + a] ?? 1;
+  const NEAR = { JG: .2, J4: .15, "54": .15, JK: .5, GK: .25, SZ: .25, TD: .4, "0S": .2, "0T": .3, HX: .2, KX: .35, J5: .35, "0D": .3 }, sub = (a, b) => a === b ? 0 : a === "a" || b === "a" ? 1.2 : NEAR[a + b] ?? NEAR[b + a] ?? 1;
   function gap(a, b) { let p = [0]; const d = c => c === "a" ? .12 : 1; for (let j = 0; j < b.length; j++) p[j + 1] = p[j] + d(b[j]); for (const x of a) { const q = [p[0] + d(x)]; for (let j = 0; j < b.length; j++) q[j + 1] = Math.min(p[j] + sub(x, b[j]), p[j + 1] + d(x), q[j] + d(b[j])); p = q; } return p.at(-1); }
   const bones = s => s.replace(/a/g, "").length;
   function near(a, b) { const x = snd(a), y = snd(b), n = Math.min(bones(x), bones(y)); if (n < 3) return 0; const g = gap(x, y); return g <= (n === 3 ? .4 : .17 * n) ? 1 - g / (2 * n) : 0; }
@@ -288,5 +329,6 @@ pancakes=بانكيكس`;
     return text.replace(/[\u0600-\u06FF]+/g, raw => { if (/^[،؛٠-٩]+$/.test(raw)) return raw; const w = flat(raw); if (SKIP.has(w) || LINK.has(w)) return raw; const e = loan(w); if (e) return e; for (const p of ["وال", "ال", "و"]) if (w.startsWith(p) && w.length - p.length > 2) { const z = loan(w.slice(p.length)); if (z) return (p[0] === "و" ? "و " : "") + z; } return raw; });
   }
   const weigh = r => r.items.reduce((s, x) => s + (x.f ? 2 : x.opts.length ? 1 : x.k ? 1 : -1), 0) / Math.max(1, r.items.length);
-  return { parse, fix, best: (texts, foods, approx) => texts.map(t => parse(t, foods, approx)).reduce((a, b) => weigh(b) > weigh(a) + .01 ? b : a) };
+  const english = w => { const f = flat(w); return [...(said.get(f) || []), ...(same.get(f) || []), ...(said.get(f + "ه") || [])]; };
+  return { parse, fix, english, near, best: (texts, foods, approx) => texts.map(t => parse(t, foods, approx)).reduce((a, b) => weigh(b) > weigh(a) + .01 ? b : a) };
 })();

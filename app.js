@@ -422,14 +422,14 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   add(a) {
     const tile = (act, ic, l, c) => `<button style="--mc:var(--m${c})" type="button" data-a="${act}" data-m="${a.m}">${svg(ic)}${l}</button>`;
     return `<div class="bar2"><button data-a="close" type="button" aria-label="رجوع">${svg("back")}</button><select id="am" aria-label="الوجبة">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select><i></i></div>
-<div class="find">${svg("find")}<input id="q" type="search" placeholder="ابحث عن أكلة" aria-label="ابحث عن أكلة" autocomplete="off"></div>
+<div class="find">${svg("find")}<input id="q" type="search" placeholder="أكلة أو منتج أو ماركة" aria-label="ابحث عن أكلة" autocomplete="off"></div>
 <div class="tabs four">${[["all", "الكل"], ...Object.entries(PLACES)].map(([k, l]) => `<button type="button" data-a="kind" data-n="${k}" aria-pressed="${(a.kind || "all") === k}">${l}</button>`).join("")}</div>
 <div class="tiles">${tile("scan", "code", "باركود", 4)}${tile("voice", "mic", "بالصوت", 5)}${web ? "" : `<label class="tile" style="--mc:var(--m0)">${svg("snap")}صوّر وجبتك<input type="file" id="plate" accept="image/*" capture="environment"></label>`}${tile("quick", "fire", "سعرات خاصة", 1)}</div>
 <div id="res"></div>`;
   },
   amount(a) {
     const f = a.f;
-    return top_(esc(f.n)) + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح الأرقام</button>` : ""}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
+    return top_(esc(f.n)) + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>. غيّر الوحدة إلى غرام واكتب وزنك.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", r1(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g">غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div><p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح الأرقام</button>` : ""}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
   },
   food(a) {
     const f = a.f || {}, q = a.quick, own = mine("f-").filter(x => !x.bc);
@@ -447,7 +447,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   voice(a) {                           // ضغطة وحدة: يسمع، ولما تسكت تطلع النتيجة
     const it = a.items, box = `<form id="voice" ${it || Rec && !a.photo ? "hidden" : ""}><label>اكتب اللي أكلته<textarea id="vt" rows="2" placeholder="مثال: Chicken Wrap و 2 توست">${esc(a.t || "")}</textarea></label><div class="acts"><button class="pri" id="vgo">طلّع النتيجة</button></div></form>`;
     const chip = (f, i, j, x) => `<button type="button" class="opt" data-a="vpick" data-n="${i}" data-j="${j}" aria-pressed="${x.f === f}">${esc(f.n)}<small>${r0(f.k)} سعرة / ${esc(f.u)}${f.about ? "، تقريبي" : ""}</small></button>`;
-    return top_(a.photo ? "وجبتك من الصورة" : "سجّل بالصوت") + (it ? `${a.t ? `<p class="heard">سمعت: <bdi dir="rtl">${esc(a.t)}</bdi></p>` : ""}<p id="vOut" class="mute" role="status">${a.photo ? "راجع الأصناف والكميات." : ""}</p><form id="vadd">${it.map((x, i) => `<div class="row"><span><bdi>${esc(x.f ? x.f.n : x.said)}</bdi><small>${x.f ? `${x.g ? r1(x.g) + " غ" : `${r1(x.q)} × ${esc(x.f.u)}`}${x.f.about ? "، قيمة تقريبية" : ""}` : x.k ? "سعرات خاصة" : x.opts?.length ? "أي وحدة تقصد؟" : "مو موجودة في أكلاتك، اكتب سعراتها"}</small></span>${x.f ? `<b>${r0(x.f.k * x.q)}</b>` : `<input id="vk${i}" class="mini" inputmode="decimal" placeholder="سعرات" value="${esc(x.k || "")}" aria-label="سعرات ${esc(x.said)}">`}<button type="button" class="txt" data-a="vdel" data-n="${i}" aria-label="احذف ${esc(x.f ? x.f.n : x.said)}">حذف</button></div>${x.opts?.length > (x.f ? 1 : 0) ? `<div class="opts">${x.opts.map((f, j) => chip(f, i, j, x)).join("")}</div>` : ""}`).join("") || `<p class="mute">ما فهمت أكل من الكلام. اضغط المايك وقلها مرة ثانية.</p>`}${it.length ? `<div class="form" style="margin-top:14px">${mealSel(a.m)}</div><div class="acts"><button class="pri">${it.length > 1 ? "أضف الكل" : "أضف"}</button>${Rec && !a.photo ? `<button type="button" class="sec" data-a="mic">زيد بالصوت</button>` : ""}</div>` : ""}</form>${it.length || !Rec || a.photo ? "" : `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button>`}` : `${Rec && !a.photo ? `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button><p id="vLive" class="live" dir="rtl"></p>` : ""}<p id="vOut" class="mute mid" role="status">${a.photo ? "" : Rec ? "اضغط المايك وقل أكلك." : MICOFF}</p>`) + box + (it || Rec && !a.photo ? `<button type="button" class="txt mid" data-a="vtype">${it ? "عدّل الكلام" : "اكتبها بدل الصوت"}</button>` : "");
+    return top_(a.photo ? "وجبتك من الصورة" : "سجّل بالصوت") + (it ? `${a.t ? `<p class="heard">سمعت: <bdi dir="rtl">${esc(a.t)}</bdi></p>` : ""}<p id="vOut" class="mute" role="status">${a.photo ? "راجع الأصناف والكميات." : ""}</p><form id="vadd">${it.map((x, i) => `<div class="row"><span><bdi>${esc(x.f ? x.f.n : x.said)}</bdi><small>${x.f ? `${x.g ? r1(x.g) + " غ" : `${r1(x.q)} × ${esc(x.f.u)}`}${x.f.about ? "، قيمة تقريبية" : ""}` : x.k ? "سعرات خاصة" : x.opts?.length ? "أي وحدة تقصد؟" : "ما لقيناها، اكتب سعراتها"}</small></span>${x.f ? `<b>${r0(x.f.k * x.q)}</b>` : `<input id="vk${i}" class="mini" inputmode="decimal" placeholder="سعرات" value="${esc(x.k || "")}" aria-label="سعرات ${esc(x.said)}">`}<button type="button" class="txt" data-a="vdel" data-n="${i}" aria-label="احذف ${esc(x.f ? x.f.n : x.said)}">حذف</button></div>${x.opts?.length > (x.f ? 1 : 0) ? `<div class="opts">${x.opts.map((f, j) => chip(f, i, j, x)).join("")}</div>` : ""}`).join("") || `<p class="mute">ما فهمت أكل من الكلام. اضغط المايك وقلها مرة ثانية.</p>`}${it.length ? `<div class="form" style="margin-top:14px">${mealSel(a.m)}</div><div class="acts"><button class="pri">${it.length > 1 ? "أضف الكل" : "أضف"}</button>${Rec && !a.photo ? `<button type="button" class="sec" data-a="mic">زيد بالصوت</button>` : ""}</div>` : ""}</form>${it.length || !Rec || a.photo ? "" : `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button>`}` : `${Rec && !a.photo ? `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button><p id="vLive" class="live" dir="rtl"></p>` : ""}<p id="vOut" class="mute mid" role="status">${a.photo ? "" : Rec ? "اضغط المايك وقل أكلك." : MICOFF}</p>`) + box + (it || Rec && !a.photo ? `<button type="button" class="txt mid" data-a="vtype">${it ? "عدّل الكلام" : "اكتبها بدل الصوت"}</button>` : "");
   },
   move() {
     return top_("أضف تمرين") + `<form id="move"><div class="form"><label>التمرين<select id="mv">${MOVES.map((m, i) => `<option value="${i}">${m[0]}</option>`).join("")}</select></label>${inp("mmin", "المدة (دقيقة)", 30)}${inp("mk", "السعرات (اتركها للتقدير)")}</div><p class="tot" id="mt"></p><p class="mute">تقدير حسب وزنك، والرقم الفعلي يختلف.</p><div class="acts"><button class="pri">أضف</button></div></form>`;
@@ -500,19 +500,13 @@ async function camera() {
     }
   } catch { if (me === camRun) { quiet(); camOff("ما اشتغل قارئ الباركود. اكتب الرقم اللي تحت الباركود."); } }
 }
-// قاعدة المنتجات في bc/0..49.json، كل سطر: باركود، اسم، شركة، ثم القيم لكل 100 غ، ثم غرامات الحصة
-async function lookup(c) {
-  const r = await fetch(`bc/${Number(c) % 50}.json`); if (!r.ok) throw r.status;
-  const x = (await r.json()).find(x => x[0] === c); if (!x) return null;
-  const [, n, b, k, p, cb, f, q] = x, g = q || 100, v = y => r1(y * g / 100);
-  return { n: (b ? n + " - " + b : n).slice(0, 80), u: (q ? "حصة " : "") + r1(g) + " غ", g, k: v(k), p: v(p), c: v(cb), f: v(f) };
-}
+const lookup = c => Db.code(c);
 async function gotCode(c) {
   if (!ready) return toast("لحظة، بياناتك لسه ما تحمّلت");
   quiet(); const a = S.dlg.a, m = a.m, mineOne = mine("f-").find(x => x.bc === c); if (mineOne) return open_("amount", { m, f: mineOne });
   if ($("#cam")) $("#aim").hidden = true; scanSay("لقينا الباركود، ندوّر المنتج..."); let f = null, off = false;
   try { f = await lookup(c); } catch { off = true; }
-  if (S.dlg?.a !== a) return;
+  if (S.dlg?.a !== a) return; if (f) { delete f.src; delete f.odd; }
   f ? open_("amount", { m, f, bc: c }) : open_("food", { m, bc: c, off });
 }
 
@@ -538,7 +532,8 @@ function fitted(x) {                    // الوزن على وزن الحصة،
   if (g && !f) said += ` ${r1(g)} غ`; return { said, opts, f, k, g, q: g && f ? g / f.g : g ? 1 : q || 1 };
 }
 async function heard(T, a) {            // T: احتمالات السمّاع لنفس الكلام
-  $("#mic")?.classList.remove("on"); $("#vOut").textContent = "أطابقها مع أكلاتك..."; const L = choices(), r = Speech.best(T, L, FOODS); let items = r.items.map(fitted);
+  $("#mic")?.classList.remove("on"); $("#vOut").textContent = "أدوّر أرقامها..."; const L = choices(), r = Speech.best(T, L, FOODS); await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), G = z.foods.slice(0, 2), P = z.part && G.length ? [] : z.items; x.opts = [...x.opts.filter(o => !o.about || !G.length), ...G, ...P].slice(0, 9); } catch { } }));
+  let items = r.items.map(fitted);
   if (asks && items.some(x => !x.f && !x.k)) try { const v = await understand(T[0], L); if (v.length && v.filter(x => x.f).length > items.filter(x => x.f).length) items = v.map(x => ({ q: 1, ...x, said: x.said || x.f.n })); } catch { }
   if (S.dlg?.a === a) open_("voice", { m: a.m, t: [a.was, r.text].filter(Boolean).join("، "), items: [...(a.keep || []), ...items] });
 }
@@ -646,9 +641,20 @@ function results() {
     const H = history_().filter(hit), key = x => norm(x.n) + r0(x.k), had = new Set(H.map(key)), fresh = x => !had.has(key(x));
     h = q ? `<div style="height:18px"></div>` : favHtml(a.m) + head("السجل", `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
     if (q || !H.length) h += saved + list(F.filter(fresh));
-    if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) h += head("قيم تقريبية") + list(B); if (!H.length && !saved && !F.length && !B.length) h += none(`ما لقينا «${esc($("#q").value)}».`) + `<button type="button" class="sec" data-a="newfood" data-m="${a.m}">أضفها كأكلة جديدة</button>`; }
+    if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) h += head("قيم تقريبية") + list(B); }
   }
-  $("#res").innerHTML = h;
+  if (q) h += `<div id="dbres"></div><button type="button" class="sec" style="margin-top:16px" data-a="newfood" data-m="${a.m}">ما لقيتها؟ أضفها كأكلة جديدة</button>`;
+  $("#res").innerHTML = h; clearTimeout(dbWait); if (q.length > 1) { const t = $("#q").value; if (dbLast?.q === t) dbShow(); else { $("#dbres").innerHTML = `<p class="mute" role="status">أدوّر في قاعدة المنتجات...</p>`; dbWait = setTimeout(() => dbFind(t), 350); } }
+}
+let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
+async function dbFind(q) {
+  let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], off: true }; }
+  if ($("#q")?.value === q) { dbLast = { q, ...r, L: [...r.items, ...r.foods] }; dbShow(); }
+}
+function dbShow() {
+  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button></div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
+  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length);
+  o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B ? (r.part || r.foods[0]?.basic ? B + A : A + B) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
 function partResults() {
   const q = norm($("#ps").value.trim()), L = partList().filter(x => q.split(/\s+/).every(w => hay(x).includes(w))).slice(0, 60);
@@ -717,6 +723,7 @@ const act = {
   copylink: async () => { try { await navigator.clipboard.writeText("./"); toast("انسخ الرابط. الصقه في خانة العنوان في Chrome."); } catch { toast("المتصفح منع النسخ"); } },
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
+  dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
   vpick: d => { const a = S.dlg.a, L = typed(), x = L[+d.n], f = x.opts[+d.j], g = x.g; L[+d.n] = g && !f.g ? { ...x, f, g: 0, q: 1 } : { ...x, f, q: g ? g / f.g : x.q || 1 }; const y = dlg.scrollTop; open_("voice", { ...a, m: +$("#meal").value, items: L }); dlg.scrollTop = y; },
   vdel: d => { const a = S.dlg.a; open_("voice", { ...a, m: +$("#meal").value, items: typed().filter((_, i) => i !== +d.n) }); },
   fix: () => { const { m, bc, f } = S.dlg.a; open_("food", { m, bc, f }); },
@@ -809,7 +816,7 @@ const forms = {
     if (next) nextName();
   },
   amount() {
-    const { f, id, bc } = S.dlg.a, q = servings(f), m = +$("#meal").value; if (!q) return toast("اكتب كمية أكبر من صفر");
+    const { src, ...f } = S.dlg.a.f, { id, bc } = S.dlg.a, q = servings(f), m = +$("#meal").value; if (!q) return toast("اكتب كمية أكبر من صفر");
     close_(); if (id) return putDay({ e: { [id]: { q, m } } });
     if (bc) save("f-" + uid(), { ...f, bc });      // المرة الجاية يطلع من أكلاته
     putMany([{ ...f, q }], m, "انضاف " + f.n);
@@ -832,7 +839,7 @@ const forms = {
   },
   vadd() {
     const L = typed(), m = +$("#meal").value, bad = L.findIndex(x => !x.f && !x.k); if (bad >= 0) { $("#vk" + bad).focus(); return toast("اكتب سعرات " + L[bad].said + " أو احذفها"); }
-    close_(); putMany(L.map(x => x.f ? (({ about, ...f }) => ({ ...f, q: x.q }))(x.f) : { n: x.said, u: "مرة", g: 0, k: x.k, p: 0, c: 0, f: 0 }), m, L.length === 1 ? "انضافت الأكلة" : `انضافت ${L.length} أصناف`);
+    close_(); putMany(L.map(x => x.f ? (({ about, src, bc, odd, basic, ...f }) => ({ ...f, q: x.q }))(x.f) : { n: x.said, u: "مرة", g: 0, k: x.k, p: 0, c: 0, f: 0 }), m, L.length === 1 ? "انضافت الأكلة" : `انضافت ${L.length} أصناف`);
   },
   move() { const k = burn(), min = num($("#mmin").value), n = MOVES[$("#mv").value][0]; if (!k) return toast("اكتب المدة"); close_(); putDay({ x: { [uid()]: { n, min, k, t: Date.now() } } }); },
   weigh() { const kg = num($("#wkg").value); if (kg < 20 || kg > 400) return toast("اكتب وزن بين 20 و400 كغ"); close_(); putDay({ kg }); },
