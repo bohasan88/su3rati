@@ -61,18 +61,22 @@ async function connect() {
 
 // تصحيح طلبه صاحب التطبيق: منيو Portion تغيّر. يمس الأكلة المحفوظة ومفضلتها بس إذا عليها الأرقام القديمة بالضبط، والسجل السابق ما يتغير
 const FIXED = [["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
+const oldNums = (x, n, v) => x?.n === n && ["k", "p", "c", "f"].every((m, i) => +x[m] === v[i]);
+function fixItems(x) {                  // وجبة داخلها صنف تصحح: الأصناف والمجموع الجديد، أو لا شي
+  if (!Array.isArray(x?.items)) return null; const d = [0, 0, 0, 0]; let hit = 0;
+  const items = x.items.map(i => { const F = FIXED.find(([n, was]) => oldNums({ ...i, n }, n, was) && (i.n === n || i.n.endsWith(" - " + n))); if (!F) return i; hit = 1; F[2].forEach((v, j) => d[j] += (v - F[1][j]) * (i.q ?? 1)); return { ...i, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3] }; });
+  return hit ? { items, ...(x.k != null && Object.fromEntries(["k", "p", "c", "f"].map((m, j) => [m, r1(x[m] + d[j])]))) } : null;
+}
+// إضافة من السجل: تاخذ الرقم المصحح، واليوم القديم نفسه ما يتغير
+const renew = e => { const F = e && FIXED.find(([n, was]) => oldNums(e, n, was)); return F ? { ...e, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3] } : { ...e, ...fixItems(e) }; };
 function fixOld() {
-  const old = (x, n, v) => x?.n === n && ["k", "p", "c", "f"].every((m, i) => +x[m] === v[i]), pin = {}, jobs = [];
+  const old = oldNums, pin = {}, jobs = [];
   for (const [n, was, now] of FIXED) {
     const v = { k: now[0], p: now[1], c: now[2], f: now[3] };
     for (const id of Object.keys(docs)) if (id.startsWith("f-") && old(docs[id], n, was)) jobs.push([id, v]);
     for (const [id, x] of Object.entries(docs.favs?.map || {})) if (old(x, n, was)) pin[id] = v;
   }
-  for (const id of Object.keys(docs)) if (/^[fr]-/.test(id) && Array.isArray(docs[id]?.items)) {   // والوجبات اللي داخلها الصنف
-    const x = docs[id], d = [0, 0, 0, 0]; let hit = 0;
-    const items = x.items.map(i => { const F = FIXED.find(([n, was]) => old({ ...i, n }, n, was) && (i.n === n || i.n.endsWith(" - " + n))); if (!F) return i; hit = 1; F[2].forEach((v, j) => d[j] += (v - F[1][j]) * (i.q ?? 1)); return { ...i, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3] }; });
-    if (hit) jobs.push([id, { items, ...(x.k != null && Object.fromEntries(["k", "p", "c", "f"].map((m, j) => [m, r1(x[m] + d[j])]))) }]);
-  }
+  for (const id of Object.keys(docs)) if (/^[fr]-/.test(id)) { const v = fixItems(docs[id]); if (v) jobs.push([id, v]); }   // والوجبات اللي داخلها الصنف
   const n = jobs.length; if (Object.keys(pin).length) jobs.push(["favs", { map: pin }]);
   if (jobs.length) Promise.all(jobs.map(([id, v]) => save(id, v))).then(ok => n && ok.every(Boolean) && toast("تعدّلت أرقام أصنافك المحفوظة على الأرقام الرسمية"));
 }
@@ -635,7 +639,7 @@ function history_() {                    // كل أكلة مرة وحدة بآخ
   const seen = new Map();
   for (const k of dates().reverse()) for (const e of day(k).e.reverse()) {
     if (e.imp && !e.was) continue; const n = norm(e.n), had = seen.get(n);
-    had ? had.times++ : seen.set(n, { ...e, id: k + "/" + e.id, times: 1 });
+    had ? had.times++ : seen.set(n, { ...renew(e), id: k + "/" + e.id, times: 1 });
   }
   const L = [...seen.values()]; return S.sort === "often" ? L.sort((a, b) => b.times - a.times) : L;
 }
@@ -647,12 +651,12 @@ const starBtn = (n, k, id) => { const on = !!pinOf(n); return `<button type="but
 function favList(m) {
   const out = pins().map(p => { const d = foodOf(p.src || ""); return d ? { ...d, q: p.q || 1 } : { ...p, src: "" }; }).filter(x => x.k);
   const seen = new Set(out.map(x => norm(x.n))), here = new Map(), all = new Map();
-  for (const d of dates().slice(-120).reverse()) for (const e of day(d).e) { if (e.imp && !e.was) continue; for (const g of e.m === m ? [here, all] : [all]) { const n = norm(e.n), x = g.get(n); x ? x.t++ : g.set(n, { e: strip(e), t: 1 }); } }
+  for (const d of dates().slice(-120).reverse()) for (const e of day(d).e) { if (e.imp && !e.was) continue; for (const g of e.m === m ? [here, all] : [all]) { const n = norm(e.n), x = g.get(n); x ? x.t++ : g.set(n, { e: strip(renew(e)), t: 1 }); } }
   for (const g of [here, all]) for (const x of [...g.values()].filter(x => x.t > 1).sort((a, b) => b.t - a.t)) { if (out.length >= 6) break; const n = norm(x.e.n); if (!seen.has(n)) { seen.add(n); out.push(x.e); } }
   return out;
 }
 const favHtml = m => { favs = favList(m); return `<div class="head hist"><h2>المفضلة</h2></div>` + (favs.length ? `<div class="favs">${favs.map((f, i) => item({ ...f, id: String(i) }, "fav", "peek")).join("")}</div>` : `<p class="mute">اضغط النجمة جنب أي أكلة وتثبت هنا.</p>`); };
-const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "again") { const [d, x] = id.split("/"); return day(d).e.find(e => e.id === x); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
+const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "again") { const [d, x] = id.split("/"); const e = day(d).e.find(e => e.id === x); return e && renew(e); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
 const item = (f, a, tap = a) => `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
 function results() {
   const a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
@@ -661,7 +665,7 @@ function results() {
   if (kind in PLACES) h = head(PLACES[kind], newBtn(kind, a.m, "sec")) + (byPlace([...mine("r-").map(x => ({ ...x, u: x.items.length + " أصناف", k: total(x.items).k })), ...F].filter(hit), kind, q, x => item(x, x.id.startsWith("r-") ? "putmeal" : "pick")) || none(q ? "ما لقينا شي بهذا الاسم." : "ما فيه شي للحين."));
   else {
     const H = history_().filter(hit), key = x => norm(x.n) + r0(x.k), had = new Set(H.map(key)), fresh = x => !had.has(key(x));
-    h = q ? `<div style="height:18px"></div>` : favHtml(a.m) + head("السجل", `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
+    h = q ? `<div style="height:18px"></div><div id="menu"></div>` : favHtml(a.m) + head("السجل", `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
     if (q || !H.length) h += saved + list(F.filter(fresh));
     if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) h += head("قيم تقريبية") + list(B); }
   }
@@ -682,12 +686,17 @@ const keepBtn = (f, i, c) => SOURCE[f.src] ? `<button type="button" class="${c}"
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
-  if ($("#q")?.value === q) { dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local] }; dbShow(); }
+  if ($("#q")?.value === q) { const menu = r.local.length > 15 ? r.local.filter(Db.inMenu) : []; dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local], menu, cats: Db.cats(menu) }; dbShow(); }
 }
 function dbShow() {
   const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع الملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
-  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), K = sec("مطاعم الكويت ومنتجاتها", r.local, r.items.length + r.foods.length);
-  o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
+  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), from = r.items.length + r.foods.length, menu = r.cats?.length > 1, box = $("#menu");   // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
+  const rest = menu ? r.local.map((f, i) => Db.inMenu(f) ? "" : row(f, i + from)).join("") : "", K = menu ? rest && `<div class="head hist"><h2>مطاعم الكويت ومنتجاتها</h2></div>` + rest : sec("مطاعم الكويت ومنتجاتها", r.local, from);
+  if (menu && box) {
+    const own = document.querySelectorAll("#res > .item").length, C = [...(own ? [["own", "عندك", own]] : []), ...r.cats]; if (!C.some(c => c[0] === r.cat)) r.cat = (own ? C[0] : C.find(c => c[2] > 4) || C[0])[0];
+    box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${k}" aria-pressed="${k === r.cat}">${t} <small>${n}</small></button>`).join("")}</div>` + r.local.map((f, i) => Db.inMenu(f) && Db.sec(f) === r.cat ? row(f, i + from) : "").join("");
+  }
+  o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K || menu ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
 function partResults() {
   const q = norm($("#ps").value.trim()), L = partList().filter(x => q.split(/\s+/).every(w => hay(x).includes(w))).slice(0, 60);
@@ -756,9 +765,10 @@ const act = {
   copylink: async () => { try { await navigator.clipboard.writeText("./"); toast("انسخ الرابط. الصقه في خانة العنوان في Chrome."); } catch { toast("المتصفح منع النسخ"); } },
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
+  dbcat: d => { dbLast.cat = d.s; dbShow(); $(`#menu [data-s="${d.s}"]`)?.focus({ preventScroll: true }); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
   keepdb: (d, b) => {                    // تروح لقائمة المطعم نفسه في «المطاعم»، ومنتج البروتين للجمعية
-    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], shop = Db.shop(f.src), h = Db.house(f.src), sec = Db.sec(f.n), t = shop ? `«الجمعية»، ${SEC.shop[sec]}` : h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
+    const f = d.n === "" ? S.dlg.a.f : dbLast.L[+d.n], shop = Db.shop(f.src), h = Db.house(f.src), sec = Db.sec(f), t = shop ? `«الجمعية»، ${SEC.shop[sec]}` : h ? `«المطاعم»، ${h}` : "«البيت»"; if (kept(f.n)) return toast(`موجودة في ${t}`);
     const id = "f-" + uid(), done = on => document.querySelectorAll('[data-a="keepdb"]').forEach(x => { if (x.dataset.n === d.n) { x.dataset.was ||= x.textContent; x.textContent = on ? "محفوظة" : x.dataset.was; x.setAttribute("aria-pressed", on); } });
     save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? sec : h }) }).then(ok => { if (!ok) return; done(true); toast(`انحفظت في ${t}`, () => save(id, null).then(ok => ok && done(false))); });
   },
