@@ -79,6 +79,7 @@ export function parse(text) {
     if (got[k]) break;
     for (const m of body.matchAll(re)) {
       const i = m.index, tail = body.slice(i + m[0].length).replace(k === "kcal" ? /^[\s\/]*calor[a-z]*/i : k === "protein" ? /^[ \/]*prot[a-z]*/i : /^[ \/]*(?:glucid|carboh|lipid)[a-z]*/i, ""), head = body.slice(Math.max(0, i - 16), i), L = tail.split("\n");
+      if (k === "kcal" && /^\W*\d+\s*serving/i.test(tail)) continue;
       if (k === "kcal" && (/^\s*(?:\/\s*calor[a-z]*\s*)?(?:from|a\s?day|diet|needs|intake)/i.test(tail) || /\d[, ]?\d{3}\s*$/.test(head))) continue;
       if (k === "fat" && (/satur[a-z]*\W*$|trans\W*$|milk\s*$|from\s*$|\d%?[ ]*$/i.test(head) || /^\s*free/i.test(tail))) continue;
       if (k === "kcal") { L[0] = L[0].replace(/^\s*(?:\(?k\s?cal\)?\s*)?per\s*(?:serving|portion)/i, ""); if (/^[^\d]*\(?\s*kj/i.test(L[0]) && /k\s?ca/i.test(L[1] || "")) L.shift(); }
