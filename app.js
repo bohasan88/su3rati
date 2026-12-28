@@ -342,7 +342,7 @@ function shelf_(q) {                   // قوائم البيت والجمعية
   const k = S.shelf || "home", hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
   if (k === "old") return past(-1).sort((a, b) => b.times - a.times).filter(hit).slice(0, 40).map(x => `<button class="row" data-a="name" data-sig="${esc(sig(x))}"><span>${esc(label(x))}<small>${esc(x.u)}</small></span><b>${r0(x.k)}</b></button>`).join("") || `<p class="mute">ما لقينا شي.</p>`;
   const L = [...mine("r-").map(x => ({ ...foodOf(x.id), id: x.id, w: x.w })), ...mine("f-")].filter(hit);
-  return byPlace(L, k === "none" ? "" : k, q, x => `<div class="item"><button data-a="open" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${br(x)}${r0(x.k)} سعرة، ${esc(unit(x))}</small></button><label class="move" title="انقلها">${svg("swap")}<select data-mv="${esc(x.id)}" aria-label="انقل ${esc(x.n)}">${placeOpts(placeOf(x))}</select></label><button class="put" data-a="${x.id.startsWith("r-") ? "delmeal" : "editfood"}" data-id="${esc(x.id)}" aria-label="${x.id.startsWith("r-") ? "احذف" : "عدّل"} ${esc(x.n)}">${svg(x.id.startsWith("r-") ? "x" : "pen")}</button></div>`, 1) || `<p class="mute">${q ? "ما لقينا شي." : "ما فيه شي للحين."}</p>`;
+  return byPlace(L, k === "none" ? "" : k, q, x => `<div class="item"><button data-a="open" data-id="${esc(x.id)}"><b>${esc(x.n)}${tick(x)}</b><small>${br(x)}${r0(x.k)} سعرة، ${esc(unit(x))}</small></button><label class="move" title="انقلها">${svg("swap")}<select data-mv="${esc(x.id)}" aria-label="انقل ${esc(x.n)}">${placeOpts(placeOf(x))}</select></label><button class="put" data-a="${x.id.startsWith("r-") ? "delmeal" : "editfood"}" data-id="${esc(x.id)}" aria-label="${x.id.startsWith("r-") ? "احذف" : "عدّل"} ${esc(x.n)}">${svg(x.id.startsWith("r-") ? "x" : "pen")}</button></div>`, 1) || `<p class="mute">${q ? "ما لقينا شي." : "ما فيه شي للحين."}</p>`;
 }
 function past(m) {                    // وجبات منقولة بدون تكرار، ووجبات نفس الوقت أول
   const seen = new Map();
@@ -657,7 +657,7 @@ function favList(m) {
 }
 const favHtml = m => { favs = favList(m); return `<div class="head hist"><h2>المفضلة</h2></div>` + (favs.length ? `<div class="favs">${favs.map((f, i) => item({ ...f, id: String(i) }, "fav", "peek")).join("")}</div>` : `<p class="mute">اضغط النجمة جنب أي أكلة وتثبت هنا.</p>`); };
 const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "again") { const [d, x] = id.split("/"); const e = day(d).e.find(e => e.id === x); return e && renew(e); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
-const item = (f, a, tap = a) => `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
+const item = (f, a, tap = a) => `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
 function results() {
   const a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
   const saved = mine("r-").filter(hit).map(x => item({ ...x, u: x.items.length + " أصناف", k: total(x.items).k }, "putmeal")).join(""), F = mine("f-").filter(hit), list = L => L.map(x => item(x, "pick")).join("");
@@ -681,6 +681,8 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
+const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
+const sure = f => f.v === 1 || TRUE_.has(f.src) && !f.odd, tick = f => sure(f) ? ` <i class="vok" role="img" aria-label="أرقام موثّقة" title="أرقام موثّقة">✓</i>` : "";
 const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
 const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
 const inPlace = x => { const w = placeOf(x), s = w && secOf(x, w); return `«${PLACES[w] || "بدون مكان"}»${s ? "، " + (SECS[s] || s) : ""}`; };
@@ -692,14 +694,15 @@ async function dbFind(q) {
   if ($("#q")?.value === q) { const menu = r.local.length > 15 ? r.local.filter(Db.inMenu) : []; dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local], menu, cats: Db.cats(menu) }; dbShow(); }
 }
 function dbShow() {
-  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}</b><small>${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع المنيو أو الملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
-  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل عام ومطاعم", r.foods, r.items.length), from = r.items.length + r.foods.length, menu = r.cats?.length > 1, box = $("#menu");   // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
+  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع المنيو أو الملصق" : f.src === "off" || f.bc ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
+  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل طازج ومطبوخ", r.foods, r.items.length), from = r.items.length + r.foods.length, menu = r.cats?.length > 1, box = $("#menu");   // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
   const rest = menu ? r.local.map((f, i) => Db.inMenu(f) ? "" : row(f, i + from)).join("") : "", K = menu ? rest && `<div class="head hist"><h2>مطاعم الكويت ومنتجاتها</h2></div>` + rest : sec("مطاعم الكويت ومنتجاتها", r.local, from);
   if (menu && box) {
     const own = document.querySelectorAll("#res > .item").length, C = [...(own ? [["own", "عندك", own]] : []), ...r.cats]; if (!C.some(c => c[0] === r.cat)) r.cat = C[0][0];
     box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${esc(k)}" aria-pressed="${k === r.cat}">${esc(t)} <small>${n}</small></button>`).join("")}</div>` + r.local.map((f, i) => Db.inMenu(f) && Db.sec(f) === r.cat ? row(f, i + from) : "").join("");
   }
-  o.innerHTML = r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K || menu ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
+  const key = A || B || K || menu ? `<p class="mute key"><i class="vok">✓</i> أرقام من المطعم أو الشركة نفسها، أو من جهة حكومية</p>` : "";
+  o.innerHTML = (r.off ? "" : key) + (r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K || menu ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`);
 }
 function partResults() {
   const q = norm($("#ps").value.trim()), L = partList().filter(x => q.split(/\s+/).every(w => hay(x).includes(w))).slice(0, 60);
@@ -769,13 +772,13 @@ const act = {
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbcat: d => { dbLast.cat = d.s; dbShow(); $(`#menu [data-s="${d.s}"]`)?.focus({ preventScroll: true }); },
-  dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
+  dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ar, ...x } = f; open_("amount", { m: a.m, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
   keepdb: (d, b) => {                    // ينحفظ بمكانه المقترح، وتحته يختار البيت أو الجمعية أو أي مطعم
     const a = S.dlg.a, f = d.n === "" ? { ...a.f, ...(a.bc && { bc: a.bc }) } : dbLast.L[+d.n], had = kept(f), id = had?.id || "f-" + uid();
     const row = b.closest(".item, .acts"), shut = () => dlg.querySelectorAll(".keepat").forEach(x => x.remove()), open = () => { shut(); row.insertAdjacentHTML("afterend", `<div class="form keepat" data-id="${esc(id)}">${keepAt({ ...docs[id], id })}</div>`); };
     const done = on => { b.dataset.was ||= on ? b.textContent : "احفظ"; b.textContent = on ? "محفوظة" : b.dataset.was; b.setAttribute("aria-pressed", on); };
     if (had) { if (row.nextElementSibling?.matches(".keepat")) return shut(); open(); return toast(`موجودة في ${inPlace(had)}`); }
-    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, ...(f.bc && { bc: f.bc }), ...keepTo(f) }).then(ok => { if (!ok) return; done(true); open(); toast(`انحفظت في ${inPlace({ ...docs[id], id })}`, () => save(id, null).then(ok => { if (ok) { done(false); shut(); } })); });
+    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, ...(f.bc && { bc: f.bc }), ...(sure(f) && { v: 1 }), ...keepTo(f) }).then(ok => { if (!ok) return; done(true); open(); toast(`انحفظت في ${inPlace({ ...docs[id], id })}`, () => save(id, null).then(ok => { if (ok) { done(false); shut(); } })); });
   },
   vpick: d => { const a = S.dlg.a, L = typed(), x = L[+d.n], f = x.opts[+d.j], g = x.g; L[+d.n] = g && !f.g ? { ...x, f, g: 0, q: 1 } : { ...x, f, q: g ? g / f.g : x.q || 1 }; const y = dlg.scrollTop; open_("voice", { ...a, m: +$("#meal").value, items: L }); dlg.scrollTop = y; },
   vdel: d => { const a = S.dlg.a; open_("voice", { ...a, m: +$("#meal").value, items: typed().filter((_, i) => i !== +d.n) }); },
@@ -883,6 +886,7 @@ const forms = {
     if (!f.n || !f.k) { $("#ferr").textContent = a.quick ? "اكتب السعرات." : "اكتب الاسم والسعرات."; return; }
     if (a.f?.items) f.rest = Object.fromEntries(["k", ...MAC].map(k => [k, (a.f.rest?.[k] || 0) + f[k] - (a.f[k] || 0)]));   // المجموع تغيّر بيده، والمكونات مثل ما هي
     if (a.quick) { const m = +$("#meal").value; if ($("#fsv").checked) save("f-" + uid(), f); close_(); return putMany([f], m, "انضافت " + r0(f.k) + " سعرة"); }
+    if (a.f?.v && ["k", "p", "c", "f"].some(k => r1(a.f[k]) !== r1(f[k]))) f.v = 0;   // غيّر الأرقام بيده، ما عادت موثّقة
     const sec = SEC[w] ? $("#fsec").value : w === "out" ? $("#frest").value.trim() : "";
     if (a.f?.id && a.f.n !== f.n) renameFood(a.f.id, a.f.n, f.n, a.f.u);
     save(a.f?.id || "f-" + uid(), w ? { ...f, w, ...(sec !== secOf({ ...a.f, n: f.n }, w) && { s: sec }) } : f); a.m != null ? open_("amount", { m: a.m, f }) : close_();
@@ -894,7 +898,7 @@ const forms = {
   },
   vadd() {
     const L = typed(), m = +$("#meal").value, bad = L.findIndex(x => !x.f && !x.k); if (bad >= 0) { $("#vk" + bad).focus(); return toast("اكتب سعرات " + L[bad].said + " أو احذفها"); }
-    close_(); putMany(L.map(x => x.f ? (({ about, src, bc, odd, basic, ...f }) => ({ ...f, q: x.q }))(x.f) : { n: x.said, u: "مرة", g: 0, k: x.k, p: 0, c: 0, f: 0 }), m, L.length === 1 ? "انضافت الأكلة" : `انضافت ${L.length} أصناف`);
+    close_(); putMany(L.map(x => x.f ? (({ about, src, bc, odd, basic, ar, v, ...f }) => ({ ...f, q: x.q }))(x.f) : { n: x.said, u: "مرة", g: 0, k: x.k, p: 0, c: 0, f: 0 }), m, L.length === 1 ? "انضافت الأكلة" : `انضافت ${L.length} أصناف`);
   },
   move() { const k = burn(), min = num($("#mmin").value), n = MOVES[$("#mv").value][0]; if (!k) return toast("اكتب المدة"); close_(); putDay({ x: { [uid()]: { n, min, k, t: Date.now() } } }); },
   weigh() { const kg = num($("#wkg").value); if (kg < 20 || kg > 400) return toast("اكتب وزن بين 20 و400 كغ"); close_(); putDay({ kg }); },
