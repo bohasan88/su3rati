@@ -60,7 +60,7 @@ async function connect() {
 }
 
 // تصحيح طلبه صاحب التطبيق: منيو Portion تغيّر. يمس الأكلة المحفوظة ومفضلتها بس إذا عليها الأرقام القديمة بالضبط، والسجل السابق ما يتغير
-const FIXED = [["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
+const FIXED = [["Alalali sweet corn whole kernel", [73, 2.2, 13, 1.4], [82.4, 2.6, 15.5, 1.1], { v: 1, alt: { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5 } }], ["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
 const oldNums = (x, n, v) => x?.n === n && ["k", "p", "c", "f"].every((m, i) => +x[m] === v[i]);
 function fixItems(x) {                  // وجبة داخلها صنف تصحح: الأصناف والمجموع الجديد، أو لا شي
   if (!Array.isArray(x?.items)) return null; const d = [0, 0, 0, 0]; let hit = 0;
@@ -71,8 +71,8 @@ function fixItems(x) {                  // وجبة داخلها صنف تصحح
 const renew = e => { const F = e && FIXED.find(([n, was]) => oldNums(e, n, was)); return F ? { ...e, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3] } : { ...e, ...fixItems(e) }; };
 function fixOld() {
   const old = oldNums, pin = {}, jobs = [];
-  for (const [n, was, now] of FIXED) {
-    const v = { k: now[0], p: now[1], c: now[2], f: now[3] };
+  for (const [n, was, now, more] of FIXED) {
+    const v = { k: now[0], p: now[1], c: now[2], f: now[3], ...more };
     for (const id of Object.keys(docs)) if (id.startsWith("f-") && old(docs[id], n, was)) jobs.push([id, v]);
     for (const [id, x] of Object.entries(docs.favs?.map || {})) if (old(x, n, was)) pin[id] = v;
   }
@@ -409,13 +409,13 @@ function fromMeal(e) {
 function look(x, m, id) {
   if (!x) return; const src = x.src && docs[x.src] ? x.src : srcOf(x.n), d = src && foodOf(src), u = unit(x), from = partsOf(x) || !x.self && (x.imp || /^وجبة/.test(u)) && fromMeal(x) || x, dish = !!from.items || /^وجبة/.test(u);
   const none = /الماكروز ناقصة/.test(u), one = { ...clean(x), q: 1, self: 1, ...(none && { p: null, c: null, f: null }) };
-  open_("look", settle({ m, id, src, n: x.n, u, g: x.g || 0, q: x.q || 1, dish, imp: x.imp ? 1 : 0, sig: x.imp ? sig(x) : "", was: x.was || "", items: from.items ? from.items.map(clean) : [one], rest: from.items && from.rest ? { ...from.rest } : null, nu: x.nu || null, lost: from.lost ? 1 : 0, like: from.like || "" }));
+  open_("look", settle({ m, id, src, n: x.n, u, g: x.g || 0, q: x.q || 1, dish, imp: x.imp ? 1 : 0, sig: x.imp ? sig(x) : "", was: x.was || "", items: from.items ? from.items.map(clean) : [one], rest: from.items && from.rest ? { ...from.rest } : null, nu: x.nu || null, lost: from.lost ? 1 : 0, like: from.like || "", alt: !from.items && !dish && x.alt || null }));
 }
 const stale = a => !!a.lost || a.items.some(x => x.q0 !== x.q && MAC.some(k => x[k] == null));
 const parts_ = a => a.items.length > 1 || !a.items[0]?.self;
 function result(a) {                    // الشكل اللي ينحفظ
   const t = sums(a), full = !a.items.some(x => MAC.some(k => x[k] == null)); let u = a.dirty && full ? a.u.replace(MARK, "") : a.u;
-  return { n: a.n, u, g: a.g, k: r1(t.k), p: r1(t.p), c: r1(t.c), f: r1(t.f), ...(a.nu && !a.dirty && { nu: a.nu }), ...(parts_(a) && { items: a.items, ...(a.rest && { rest: a.rest }), ...(a.lost && { lost: 1 }) }) };
+  return { n: a.n, u, g: a.g, k: r1(t.k), p: r1(t.p), c: r1(t.c), f: r1(t.f), ...(a.alt && ownFood(a) && { alt: a.alt }), ...(a.nu && !a.dirty && { nu: a.nu }), ...(parts_(a) && { items: a.items, ...(a.rest && { rest: a.rest }), ...(a.lost && { lost: 1 }) }) };
 }
 const amount_ = x => x.g ? r1(x.q * x.g) + " غ" : `${x.q === 1 ? "" : r1(x.q) + " × "}${x.u}`;
 function ringSvg(e, all) {
@@ -447,7 +447,21 @@ const sameFood = (a, b) => { const A = toks(a), B = toks(b); return !!A.length &
 const byGram = n => mine("f-").filter(x => x.g && !x.items && !/^وجبة/.test(x.u) && sameFood(x.n, n));      // صنفه المحفوظ اللي وزنه معروف
 const loneBox = a => { if (!a.dish || a.g || a.id || !a.items[0]?.self) return ""; const f = byGram(a.n)[0]; return f ? `<div class="lone"><h3>تبي ${esc(a.n)} لحاله؟ اختر الوزن</h3><div class="grams">${gramSet(f).map(v => `<button type="button" class="opt" data-a="lone" data-id="${esc(f.id)}" data-v="${v}">${v} غ</button>`).join("")}</div></div>` : ""; };
 const PARTS = [[.25, "ربع"], [.5, "نص"], [.75, "3 أرباع"], [1, "كاملة"], [1.5, "وحدة ونص"], [2, "ثنتين"]];
-const gramBox = (f, dish) => f.g ? `<div class="grams" role="group" aria-label="أوزان جاهزة">${gramSet(f, dish).map(v => `<button type="button" class="opt" data-a="gram" data-v="${v}">${v} غ</button>`).join("")}</div>` : `${dish ? `<h3 class="ate">كم أكلت من الوجبة؟</h3><div class="grams" role="group" aria-label="كم أكلت منها">${PARTS.map(([v, t]) => `<button type="button" class="opt" data-a="share" data-v="${v}">${t}</button>`).join("")}</div>` : ""}<div class="grams no"><button type="button" class="sec" data-a="gwopen">احسبها بالغرام</button><div id="gwb" hidden><p class="mute">كم وزن ${dish ? "الوجبة كاملة" : `«${esc((f.u || "الحصة").replace(MARK, ""))}»`}؟ زنها أو شوف الملصق، وبعدها تختار كم غرام أكلت.</p>${dish ? `<div class="grams">${[200, 250, 300, 350, 400, 500].map(v => `<button type="button" class="opt" data-a="gwpick" data-v="${v}">${v} غ</button>`).join("")}</div>` : ""}<div class="gw"><input id="gw" inputmode="decimal" autocomplete="off" placeholder="${dish ? "أو اكتب وزنها" : "الوزن بالغرام"}" aria-label="الوزن بالغرام"><button type="button" class="sec" data-a="gwset">تم</button></div></div></div>`;
+/* بعض المنتجات لها أساسين من الملصق: الحصة، ولكل 100 غ. alt هو الثاني، وfit يختار اللي يناسب الوحدة عشان الأرقام تطلع مثل الملصق بالضبط */
+const ONE = ["u", "g", "k", "p", "c", "f"], baseOf = f => Object.fromEntries(ONE.map(k => [k, f[k]]));
+const fit = (f, un) => f.alt && (un === "g") !== (f.g === 100) ? { ...f, ...f.alt, alt: baseOf(f) } : f;
+const servG = f => { const s = fit(f, "s"); return s.g && s.g !== 100 ? s.g : 0; };
+const servName = f => { const s = fit(f, "s"), u = (s.u || "").replace(MARK, "").trim(); return inG(u, 1, 1) || /^حصة/.test(u) ? `الحصة ${r1(s.g)} غ` : /غ/.test(u) ? u : `${u}، ${r1(s.g)} غ`; };
+const servBox = (f, part) => servG(f) ? `<button type="button" class="opt serve" data-a="serve" data-g="${servG(f)}">${esc(servName(f))}</button>` : part ? "" : `<button type="button" class="opt serve add_" data-a="svopen">+ حجم الحصة من الملصق</button><div id="svb" class="serve" hidden><p class="mute">اكتب وزن الحصة. وإذا كتبت أرقامها من الملصق بعد، نعتمدها بدل الأرقام الحالية.</p><div class="svf">${[["sg", "وزن الحصة (غ)"], ["sk", "سعرات"], ["sp", "بروتين"], ["sc", "كارب"], ["sf", "دهون"]].map(([i, l]) => `<label>${l}<input id="${i}" inputmode="decimal" autocomplete="off"></label>`).join("")}<button type="button" class="sec" data-a="svset">تم</button></div></div>`;
+const ownFood = a => a.items && !a.dish && !parts_(a) && !a.fresh;
+const lookBase = a => ({ u: a.u, g: a.g, ...Object.fromEntries(["k", ...MAC].map(k => [k, a.items[0][k]])), alt: a.alt });
+const setBase = (a, f) => { a.u = f.u; a.g = f.g; a.alt = f.alt; Object.assign(a.items[0], baseOf(f)); };
+function setUn(un) {                    // الوحدة الجديدة، ومعها أساس الأرقام المناسب لها
+  const a = S.dlg.a, s = qtyBox().s; if (!s) return; s.value = un;
+  if (S.dlg.name === "amount") a.f = fit(a.f, un);
+  else if (ownFood(a) && a.alt) { a.m = +$("#meal").value; a.un = un; setBase(a, fit(lookBase(a), un)); open_("look", a); }
+}
+const gramBox = (f, dish, part) => f.g ? `<div class="grams" role="group" aria-label="أوزان جاهزة">${dish ? "" : servBox(f, part)}${gramSet(f, dish).filter(v => dish || v !== servG(f)).map(v => `<button type="button" class="opt" data-a="gram" data-v="${v}">${v} غ</button>`).join("")}</div>` : `${dish ? `<h3 class="ate">كم أكلت من الوجبة؟</h3><div class="grams" role="group" aria-label="كم أكلت منها">${PARTS.map(([v, t]) => `<button type="button" class="opt" data-a="share" data-v="${v}">${t}</button>`).join("")}</div>` : ""}<div class="grams no"><button type="button" class="sec" data-a="gwopen">احسبها بالغرام</button><div id="gwb" hidden><p class="mute">كم وزن ${dish ? "الوجبة كاملة" : `«${esc((f.u || "الحصة").replace(MARK, ""))}»`}؟ زنها أو شوف الملصق، وبعدها تختار كم غرام أكلت.</p>${dish ? `<div class="grams">${[200, 250, 300, 350, 400, 500].map(v => `<button type="button" class="opt" data-a="gwpick" data-v="${v}">${v} غ</button>`).join("")}</div>` : ""}<div class="gw"><input id="gw" inputmode="decimal" autocomplete="off" placeholder="${dish ? "أو اكتب وزنها" : "الوزن بالغرام"}" aria-label="الوزن بالغرام"><button type="button" class="sec" data-a="gwset">تم</button></div></div></div>`;
 const unitSel = (id, u, g, on) => g ? `<label>الوحدة<select id="${id}"><option value="s">${esc(u.replace(MARK, ""))}</option><option value="g" ${on ? "selected" : ""}>غرام</option></select></label>` : "";
 const qtyBox = () => { const s = $("#lu") || $("#unit"); return { i: $("#lq") || $("#qty") || $("#pq"), s, g: $("#pq") ? !!S.dlg.a.x.g : s?.value === "g" }; };
 const lookQ = a => { const x = $("#lq"); if (!x) return a.q; const v = num(x.value); return $("#lu")?.value === "g" ? v / a.g : v; };
@@ -456,9 +470,9 @@ const penBtn = `<button type="button" class="ren" data-a="rename" aria-label="غ
 const lookBar = (t, act_, form) => `<div class="bar2"><button data-a="${act_}" type="button" aria-label="رجوع">${svg("back")}</button><h2>${t}</h2>${form ? `<button class="okb" form="${form}" aria-label="احفظ">${svg("ok")}</button>` : "<i></i>"}</div>`;
 const sheets = {
   look(a) {
-    const own = !a.dish && !parts_(a), gr = a.un ? a.un === "g" && !!a.g : inG(a.u, a.g, a.q), low = a.dish && parts_(a), box = a.fresh ? "" : gramBox({ n: a.n, u: a.u, g: a.g, k: sums(a).k }, a.dish);
+    const own = !a.dish && !parts_(a), gr = a.un ? a.un === "g" && !!a.g : inG(a.u, a.g, a.q), low = a.dish && parts_(a), box = a.fresh ? "" : gramBox({ n: a.n, u: a.u, g: a.g, k: sums(a).k, alt: a.alt }, a.dish);
     return lookBar(a.id ? "تعديل" : a.fresh ? "وجبة جديدة" : a.dish ? "أضف وجبة" : "أضف أكلة", "leave", "look") + `<form id="look">${a.fresh ? inp("ln", "اسم الوجبة", a.n, 'maxlength="80"') + `<label class="big1">القسم<select id="lsec">${secOpts("home", a.s)}</select></label>` : `<div class="ttl"><h2>${esc(a.n)}</h2>${a.imp && !a.src ? `<button type="button" class="sec" data-a="name" data-sig="${esc(a.sig)}">${a.was ? "غيّر الاسم" : "سمّها"}</button>` : penBtn}</div>`}
-<div class="lines">${mealSel(a.m)}${inp("lq", a.dish && !a.g ? "عدد الحصص" : "الكمية", gr ? r1(a.q * a.g) : r3(a.q))}${unitSel("lu", a.u, a.g, gr)}</div>${loneBox(a)}${low ? "" : box}<div id="lsum">${lookSum(a)}</div>
+<div class="lines">${mealSel(a.m)}${inp("lq", a.dish && !a.g ? "عدد الحصص" : "الكمية", gr ? r1(a.q * a.g) : r3(a.q))}${unitSel("lu", fit(a, "s").u, a.g, gr)}</div>${loneBox(a)}${low ? "" : box}<div id="lsum">${lookSum(a)}</div>
 <div class="head hist"><h2>${own ? "القيم" : "مكونات الوجبة"}</h2>${own ? "" : `<button type="button" class="sec" data-a="partnew">أضف صنف</button>`}</div>
 ${a.like ? `<p class="mute" style="margin-bottom:8px">عرفنا مكوناتها من وجبتك «${esc(a.like)}» لأن الأرقام متطابقة. اضغط أي مكوّن وغيّر وزنه.</p>` : ""}<div class="parts">${a.items.map((x, i) => `<button type="button" class="part" data-a="part" data-n="${i}"><span><b>${esc(x.self && a.dish ? "الوجبة كاملة" : x.n)}</b><small>${x.self && a.dish ? "أصنافها مو مسجلة عندي" : `<span class="amt">${esc(amount_(x).replace(MARK, ""))}</span>`}</small><small>${MAC.some(k => x[k] == null) ? "الماكروز ناقصة، اضغط واكتبها" : MAC.map(k => `<i style="color:var(--${k}t)">${NAMES[k]} ${r1(x[k] * x.q)}</i>`).join(" ")}</small></span><b>${r0(x.k * x.q)}</b>${svg("next")}</button>`).join("") || `<p class="mute">اضغط «أضف صنف» وابدأ بأول مكوّن، مثل العيش وبعده الدجاج.</p>`}</div>${low ? `${box}<div id="laim">${aims_(a)}</div>` : ""}
 ${a.aim ? `<p class="mute" style="margin-top:12px">مجموع الأصناف ${r0(sums(a).k)} من ${r0(a.aim)} سعرة.</p>` : ""}${a.dish && a.items.length === 1 && a.items[0].self ? `<button type="button" class="sec wide" data-a="split">قسّمها لأصنافها</button>` : ""}
@@ -467,7 +481,7 @@ ${a.fresh ? "" : a.dirty || !a.src ? `<label class="chk"><input type="checkbox" 
   },
   part(a) {                            // a.look صفحة الوجبة، a.i رقم المكوّن أو -1 لمكوّن جديد
     const x = a.x, v = k => x[k] == null ? "" : r1(x[k] * x.q), whole = x.self, fixed = a.i >= 0 && !whole && x.k && MAC.every(k => x[k] != null);   // fixed: قيمه معروفة، تتغير الكمية بس
-    return lookBar(a.i < 0 ? "صنف جديد" : whole ? "عدّل الأرقام" : "عدّل الصنف", "backlook", "part") + `<form id="part">${whole ? "" : `<div class="ttl"><h2>${esc(x.n || "صنف جديد")}</h2>${fixed ? penBtn : ""}</div>`}<div class="lines">${whole ? "" : inp("pq", x.g ? "الكمية (غ)" : `الكمية (${esc(x.u.replace(MARK, ""))})`, x.g ? r1(x.q * x.g) : r3(x.q))}</div>${whole ? "" : gramBox(x)}<div id="psum"></div>
+    return lookBar(a.i < 0 ? "صنف جديد" : whole ? "عدّل الأرقام" : "عدّل الصنف", "backlook", "part") + `<form id="part">${whole ? "" : `<div class="ttl"><h2>${esc(x.n || "صنف جديد")}</h2>${fixed ? penBtn : ""}</div>`}<div class="lines">${whole ? "" : inp("pq", x.g ? "الكمية (غ)" : `الكمية (${esc(x.u.replace(MARK, ""))})`, x.g ? r1(x.q * x.g) : r3(x.q))}</div>${whole ? "" : gramBox(x, 0, 1)}<div id="psum"></div>
 ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القيم لحصة وحدة." : "اكتب القيم لهالكمية."}</p>`}<div class="lines" ${fixed ? "hidden" : ""}>${whole ? "" : inp("pn", "الاسم", x.n, 'required maxlength="80"')}${inp("pk", "سعرات", x.k ? r1(x.k * x.q) : "")}${inp("pc", "كارب (غ)", v("c"))}${inp("pf", "دهون (غ)", v("f"))}${inp("pp", "بروتين (غ)", v("p"))}</div><p id="perr" role="alert"></p>
 <div class="foot"><button class="pri">${a.i < 0 ? "أضف الصنف" : "احفظ"}</button>${a.i >= 0 && !whole ? `<button type="button" class="sec" data-a="partdel">احذف الصنف</button>` : ""}</div></form>`;
   },
@@ -487,7 +501,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   },
   amount(a) {
     const f = a.f, gr = a.un ? a.un === "g" && !!f.g : inG(unit(f), f.g, f.q || 1);
-    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>.</p>` : "") + (a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", gr ? r1((f.q || 1) * f.g) : r3(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(f))}</option>${f.g ? `<option value="g" ${gr ? "selected" : ""}>غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div>${gramBox({ ...f, u: unit(f) }, /^وجبة/.test(unit(f)))}<p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح أرقامها</button>` : ""}${a.id ? "" : keepBtn({ ...f, ...(a.bc && { bc: a.bc }) }, "", "sec")}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
+    return top_(esc(f.n)) + (SOURCE[f.src] ? `<p class="mute" style="margin-bottom:12px">${SOURCE[f.src]}</p>` : "") + (f.src === "usda" ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">قاعدة وزارة الزراعة الأمريكية</a>.</p>` : "") + (a.sv ? `<p class="mute" style="margin-bottom:12px">الأرقام اللي كتبتها من الملصق.</p>` : a.bc && f.v ? `<p class="mute" style="margin-bottom:12px">الأرقام من ملصق العلبة نفسه.</p>` : a.bc ? `<p class="mute" style="margin-bottom:12px">الأرقام من <a href="https://world.openfoodfacts.org/product/${esc(a.bc)}" target="_blank" rel="noopener">Open Food Facts</a>، قاعدة مفتوحة يعبيها الناس. قارنها بالملصق أول مرة.</p>` : "") + `<form id="amount"><div class="form">${inp("qty", "الكمية", gr ? r1((f.q || 1) * f.g) : r3(f.q || 1))}<label>الوحدة<select id="unit"><option value="s">${esc(unit(fit(f, "s")))}</option>${f.g ? `<option value="g" ${gr ? "selected" : ""}>غرام</option>` : ""}</select></label><label>الوجبة<select id="meal">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select></label></div>${gramBox({ ...f, u: unit(f) }, /^وجبة/.test(unit(f)))}<p class="tot" id="tk"></p><p class="mute" id="tm"></p><div class="acts"><button class="pri">${a.id ? "احفظ التعديل" : "أضف"}</button>${a.bc ? `<button type="button" class="sec" data-a="fix">صحّح أرقامها</button>` : ""}${a.id ? "" : keepBtn({ ...f, ...(a.bc && { bc: a.bc }) }, "", "sec")}${f.imp ? `<button type="button" class="sec" data-a="name" data-sig="${esc(sig(f))}">${f.was ? "غيّر الاسم" : "سمّها"}</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
   },
   food(a) {
     const f = a.f || {}, q = a.quick, own = mine("f-").filter(x => !x.bc);
@@ -727,7 +741,7 @@ async function dbFind(q) {
   if ($("#q")?.value === q) { const menu = r.local.length > 15 ? r.local.filter(Db.inMenu) : []; dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local], menu, cats: Db.cats(menu) }; dbShow(); }
 }
 function dbShow() {
-  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع المنيو أو الملصق" : f.src === "off" || f.bc ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
+  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>السعرات ما تركب على الماكروز، راجع المنيو أو الملصق" : (f.src === "off" || f.bc) && !f.v ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
   const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل طازج ومطبوخ", r.foods, r.items.length), from = r.items.length + r.foods.length, menu = r.cats?.length > 1, box = $("#menu");   // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
   const rest = menu ? r.local.map((f, i) => Db.inMenu(f) ? "" : row(f, i + from)).join("") : "", K = menu ? rest && `<div class="head hist"><h2>مطاعم الكويت ومنتجاتها</h2></div>` + rest : sec("مطاعم الكويت ومنتجاتها", r.local, from);
   if (menu && box) {
@@ -750,7 +764,7 @@ const servings = f => $("#unit").value === "g" ? num($("#qty").value) / f.g : nu
 const burn = () => num($("#mk").value) || Math.round(MOVES[$("#mv").value][1] * (weights().at(-1)?.kg || goal().calc?.kg || 70) * num($("#mmin").value) / 60);
 function live() {
   if (!S.dlg) return;
-  if ($(".grams .opt")) { const b = qtyBox(), v = num(b.i.value); for (const o of document.querySelectorAll("[data-a=gram],[data-a=share]")) o.setAttribute("aria-pressed", +o.dataset.v === v && (o.dataset.a === "gram") === b.g); }
+  if ($(".grams .opt") && qtyBox().i) { const b = qtyBox(), v = num(b.i.value); for (const o of document.querySelectorAll("[data-a=gram],[data-a=share]")) o.setAttribute("aria-pressed", +o.dataset.v === v && (o.dataset.a === "gram") === b.g); const s = $("[data-a=serve]"); if (s) s.setAttribute("aria-pressed", b.g ? v === +s.dataset.g : v === 1); }
   if ($("#tk")) { const f = S.dlg.a.f, t = total([{ ...f, q: servings(f) || 1e-9 }]); $("#tk").textContent = r0(t.k) + " سعرة"; $("#tm").textContent = `بروتين ${r1(t.p)} غ، كارب ${r1(t.c)} غ، دهون ${r1(t.f)} غ`; }
   if ($("#lsum")) $("#lsum").innerHTML = lookSum(S.dlg.a); if ($("#laim")) $("#laim").innerHTML = aims_(S.dlg.a);
   if ($("#psum")) $("#psum").innerHTML = ringBox({ k: num($("#pk").value), c: num($("#pc").value), f: num($("#pf").value), p: num($("#pp").value) });
@@ -766,7 +780,7 @@ function toast(t, undo) {
 const strip = ({ id, ...o }) => o;
 const unit = e => e.imp ? "وجبة" : e.u;
 const label = e => e.was ? e.n : e.n + " بدون اسم";
-const entry = (f, m, q) => ({ m, n: f.n, u: unit(f), g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, q, t: Date.now(), ...(f.nu && { nu: f.nu }), ...(f.items && { items: f.items.map(clean), ...(f.rest && { rest: f.rest }), ...(f.lost && { lost: 1 }) }) });
+const entry = (f, m, q) => ({ m, n: f.n, u: unit(f), g: f.g || 0, ...(f.alt && !f.items && { alt: f.alt }), k: f.k, p: f.p, c: f.c, f: f.f, q, t: Date.now(), ...(f.nu && { nu: f.nu }), ...(f.items && { items: f.items.map(clean), ...(f.rest && { rest: f.rest }), ...(f.lost && { lost: 1 }) }) });
 function putMany(items, m, msg) {
   const date = S.date, e = {}; items.forEach((x, i) => { e[uid() + i] = { ...entry(x, m, x.q || 1), t: Date.now() + i }; });
   putDay({ e }, date).then(ok => ok && toast(msg, () => putDay({ e: Object.fromEntries(Object.keys(e).map(k => [k, null])) }, date)));
@@ -798,7 +812,18 @@ const act = {
   part: d => { const l = holdLook(), i = +d.n; open_("part", { look: l, i, x: { ...l.items[i] } }); },
   partnew: () => open_("parts", { look: holdLook() }), partblank: () => { open_("part", { look: S.dlg.a.look, i: -1, x: { n: "", u: "100 غ", g: 100, k: 0, p: null, c: null, f: null, q: 1 } }); $("#pn").focus(); },
   partpick: d => { const f = foodOf(d.id); open_("part", { look: S.dlg.a.look, i: -1, x: { ...clean(f), q: 1, ...(/الماكروز ناقصة/.test(f.u) && { p: null, c: null, f: null }), u: f.u.replace(MARK, "") } }); },
-  gram: d => { const b = qtyBox(); if (b.s) b.s.value = "g"; b.i.value = d.v; if ($("#pq")) scalePart(); live(); },
+  gram: d => { setUn("g"); const b = qtyBox(); b.i.value = d.v; if ($("#pq")) scalePart(); live(); },
+  serve: d => { setUn("s"); const b = qtyBox(); b.i.value = b.s ? 1 : d.g; if ($("#pq")) scalePart(); live(); },
+  svopen: (d, b) => { b.hidden = true; $("#svb").hidden = false; $("#sg").focus(); },
+  svset: () => {                         // حصة من الملصق. كتب أرقامها؟ هي المعتمدة. ما كتبها؟ نحسبها من الأرقام الحالية
+    const a = S.dlg.a, amt = S.dlg.name === "amount", f = amt ? a.f : lookBase(a), g = num($("#sg").value); if (!g) { $("#sg").focus(); return toast("اكتب وزن الحصة بالغرام"); }
+    const V = [["k", "sk"], ["p", "sp"], ["c", "sc"], ["f", "sf"]].map(([k, i]) => [k, $("#" + i).value.trim()]), given = V.filter(x => x[1] !== "").length; if (given && given < 4) return toast("اكتب الأرقام الأربعة، أو خلها كلها فاضية");
+    const b = { u: `حصة ${r1(g)} غ`, g, ...Object.fromEntries(V.map(([k, t]) => [k, given ? num(t) : f[k] == null ? null : r1(f[k] * g / f.g)])) }; if (given && !b.k) return toast("اكتب السعرات");
+    const alt = !given && f.g === 100 && g !== 100 ? baseOf(f) : null, off = given && Math.abs(b.k - 4 * b.p - 4 * b.c - 9 * b.f) > Math.max(18, b.k * .2);
+    const id = amt ? kept({ ...a.f, bc: a.bc })?.id : a.src; if (id && docs[id] && !docs[id].items) save(id, { ...b, alt, ...(given && { v: 0 }) });
+    a.m = +$("#meal").value; a.un = "s"; if (amt) open_("amount", { ...a, sv: given ? 1 : 0, f: { ...a.f, ...b, alt, q: 1, ...(given && { v: 0 }) } }); else { setBase(a, { ...b, alt }); a.q = 1; a.sv = 1; open_("look", a); }
+    toast(off ? "انتبه: الماكروز ما تركب على السعرات، راجع الملصق" : id ? "انحفظ حجم الحصة" : "انضافت الحصة");
+  },
   share: d => { const b = qtyBox(); b.i.value = d.v; live(); },
   gwpick: d => { $("#gw").value = d.v; act.gwset(); },
   lone: d => { const m = +$("#meal").value, f = foodOf(d.id); look({ ...f, q: +d.v / f.g }, m); const a = S.dlg.a; a.un = "g"; open_("look", a); },
@@ -824,7 +849,7 @@ const act = {
     const row = b.closest(".item, .acts"), shut = () => dlg.querySelectorAll(".keepat").forEach(x => x.remove()), open = () => { shut(); row.insertAdjacentHTML("afterend", `<div class="form keepat" data-id="${esc(id)}">${keepAt({ ...docs[id], id })}</div>`); };
     const done = on => { b.dataset.was ||= on ? b.textContent : "احفظ"; b.textContent = on ? "محفوظة" : b.dataset.was; b.setAttribute("aria-pressed", on); };
     if (had) { if (row.nextElementSibling?.matches(".keepat")) return shut(); open(); return toast(`موجودة في ${inPlace(had)}`); }
-    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, ...(f.bc && { bc: f.bc }), ...(sure(f) && { v: 1 }), ...keepTo(f) }).then(ok => { if (!ok) return; done(true); open(); toast(`انحفظت في ${inPlace({ ...docs[id], id })}`, () => save(id, null).then(ok => { if (ok) { done(false); shut(); } })); });
+    save(id, { n: f.n, u: f.u, g: f.g || 0, k: f.k, p: f.p, c: f.c, f: f.f, ...(f.alt && { alt: f.alt }), ...(f.bc && { bc: f.bc }), ...(sure(f) && { v: 1 }), ...keepTo(f) }).then(ok => { if (!ok) return; done(true); open(); toast(`انحفظت في ${inPlace({ ...docs[id], id })}`, () => save(id, null).then(ok => { if (ok) { done(false); shut(); } })); });
   },
   vpick: d => { const a = S.dlg.a, L = typed(), x = L[+d.n], f = x.opts[+d.j], g = x.g; L[+d.n] = g && !f.g ? { ...x, f, g: 0, q: 1 } : { ...x, f, q: g ? g / f.g : x.q || 1 }; const y = dlg.scrollTop; open_("voice", { ...a, m: +$("#meal").value, items: L }); dlg.scrollTop = y; },
   vdel: d => { const a = S.dlg.a; open_("voice", { ...a, m: +$("#meal").value, items: typed().filter((_, i) => i !== +d.n) }); },
@@ -849,7 +874,7 @@ const act = {
   },
   star: d => {
     const e = fetch_(d.k, d.id); if (!e) return; const p = pinOf(e.n), name = e.n, top = dlg.scrollTop;
-    const src = e.src || mine("f-").find(x => norm(x.n) === norm(name))?.id || "", v = { n: name, u: unit(e), g: e.g || 0, k: e.k, p: e.p, c: e.c, f: e.f, q: e.q || 1, src, at: Date.now() };
+    const src = e.src || mine("f-").find(x => norm(x.n) === norm(name))?.id || "", v = { n: name, u: unit(e), g: e.g || 0, k: e.k, p: e.p, c: e.c, f: e.f, ...(e.alt && { alt: e.alt }), q: e.q || 1, src, at: Date.now() };
     save("favs", { map: { [p ? p.id : uid()]: p ? null : v } }).then(ok => { if (!ok) return; if (S.dlg?.name === "add") { results(); dlg.scrollTop = top; } toast(p ? "انشالت من المفضلة" : "تثبتت في المفضلة"); });
   },
   back: () => { S.tab = S.trail.pop() || "day"; render(true); scrollTo(0, 0); }, shelf: d => { S.shelf = d.n; render(true); },
@@ -888,9 +913,9 @@ const forms = {
   look(only) {
     const a = holdLook(), q = lookQ(a), f = result(a), keepIt = a.fresh || $("#lsv")?.checked; if (a.fresh && !a.n) { $("#ln").focus(); return toast("اكتب اسم الوجبة"); } if (!q) return toast("اكتب كمية أكبر من صفر"); if (!a.items.length || !f.k) return toast("أضف مكوّن أو اكتب السعرات");
     const { n, ...body } = f;
-    if (keepIt) save(a.src || "f-" + uid(), a.src.startsWith("r-") ? { items: a.items, ...(a.rest && { rest: a.rest }), ...(a.lost && { lost: 1 }) } : { n, ...body, u: f.u || "وجبة", ...(a.fresh && { w: a.w || "home", ...(a.s && { s: a.s }) }) });
+    if (keepIt) save(a.src || "f-" + uid(), a.src.startsWith("r-") ? { items: a.items, ...(a.rest && { rest: a.rest }), ...(a.lost && { lost: 1 }) } : { n, ...body, alt: f.alt || null, u: f.u || "وجبة", ...(a.fresh && { w: a.w || "home", ...(a.s && { s: a.s }) }) });
     if (a.wt && a.src && (keepIt || !a.dirty)) save(a.src, { g: a.g });      // وزن الوجبة ينحفظ للمرات الجاية
-    close_(); if (only === true) return toast("انحفظت في " + PLACES[a.w || "home"]); if (a.id) return putDay({ e: { [a.id]: a.dirty ? { ...f, q, m: a.m, imp: 0 } : { q, m: a.m, ...(a.wt && { g: a.g }) } } }).then(ok => ok && toast("انحفظ التعديل"));
+    close_(); if (only === true) return toast("انحفظت في " + PLACES[a.w || "home"]); if (a.id) return putDay({ e: { [a.id]: a.dirty || a.alt || a.sv ? { ...f, alt: f.alt || null, q, m: a.m, imp: 0 } : { q, m: a.m, ...(a.wt && { g: a.g }) } } }).then(ok => ok && toast("انحفظ التعديل"));
     putMany([{ ...f, q }], a.m, "انضاف " + n);
   },
   part() {
@@ -903,7 +928,7 @@ const forms = {
       const o = l.items[i]; if (l.rest) for (const k of MAC) if (o[k] == null && y[k] != null) { l.rest[k] = Math.max(0, l.rest[k] - y[k] * (o.q0 ?? o.q)); if (!l.lost && !l.items.some((z, n) => n !== i && z[k] == null)) l.rest[k] = 0; }
       l.items[i] = y;
     }
-    l.dirty = 1; if (l.dish && !whole) l.g = l.wt = 0; open_("look", settle(l));
+    l.dirty = 1; l.alt = null; if (l.dish && !whole) l.g = l.wt = 0; open_("look", settle(l));
   },
   rename() {
     const { look: l, part } = S.dlg.a, n = $("#rn").value.trim(), old = part ? part.x.n : l.n; if (!n) return; if (!ready) return toast("لحظة، بياناتك لسه ما تحمّلت");
@@ -923,7 +948,7 @@ const forms = {
   amount() {
     const { src, ...f } = S.dlg.a.f, { id, bc } = S.dlg.a, q = servings(f), m = +$("#meal").value; if (!q) return toast("اكتب كمية أكبر من صفر");
     const own = S.dlg.a.wt && kept({ ...f, bc }); if (own) save(own.id, { g: f.g });
-    close_(); if (id) return putDay({ e: { [id]: { q, m, ...(f.g && { g: f.g }) } } });
+    close_(); if (id) return putDay({ e: { [id]: { ...(f.g && { ...baseOf(f), alt: f.alt || null }), q, m } } });
     if (bc && !kept({ ...f, bc })) save("f-" + uid(), { ...f, bc });      // المرة الجاية يطلع من أكلاته
     putMany([{ ...f, q }], m, "انضاف " + f.n);
   },
@@ -934,7 +959,8 @@ const forms = {
     if (!f.n || !f.k) { $("#ferr").textContent = a.quick ? "اكتب السعرات." : "اكتب الاسم والسعرات."; return; }
     if (a.f?.items) f.rest = Object.fromEntries(["k", ...MAC].map(k => [k, (a.f.rest?.[k] || 0) + f[k] - (a.f[k] || 0)]));   // المجموع تغيّر بيده، والمكونات مثل ما هي
     if (a.quick) { const m = +$("#meal").value; if ($("#fsv").checked) save("f-" + uid(), f); close_(); return putMany([f], m, "انضافت " + r0(f.k) + " سعرة"); }
-    if (a.f?.v && ["k", "p", "c", "f"].some(k => r1(a.f[k]) !== r1(f[k]))) f.v = 0;   // غيّر الأرقام بيده، ما عادت موثّقة
+    if (a.f?.v && ["k", "p", "c", "f"].some(k => r1(a.f[k]) !== r1(f[k]))) f.v = 0;
+    if (a.f?.alt && ["g", "k", "p", "c", "f"].some(k => r1(a.f[k]) !== r1(f[k]))) f.alt = null;   // غيّر الأرقام بيده، ما عادت موثّقة
     const sec = SEC[w] ? $("#fsec").value : w === "out" ? $("#frest").value.trim() : "";
     if (a.f?.id && a.f.n !== f.n) renameFood(a.f.id, a.f.n, f.n, a.f.u);
     save(a.f?.id || "f-" + uid(), w ? { ...f, w, ...(sec !== secOf({ ...a.f, n: f.n }, w) && { s: sec }) } : f); a.m != null ? open_("amount", { m: a.m, f }) : close_();
@@ -1026,10 +1052,10 @@ document.addEventListener("change", e => { if (e.target.id === "restore" && e.ta
 if (web && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.storage?.persist?.()).catch(() => {});
 document.addEventListener("toggle", e => { const g = e.target.dataset?.g; if (g) opened[e.target.open ? "add" : "delete"](g); }, true);
 document.addEventListener("change", e => { if (e.target.id === "fw") { const w = e.target.value; $("#fsecl").hidden = !SEC[w]; $("#fsec").innerHTML = secOpts(w, ""); $("#frestl").hidden = e.target.value !== "out"; return; } const kp = e.target.dataset?.kp; if (kp) { const o = e.target.closest(".keepat"), id = o.dataset.id, v = e.target.value.trim(); if (kp === "w" && !v) return; save(id, kp === "w" ? { w: v, s: "" } : { s: v }).then(ok => { if (!ok) return; const x = { ...docs[id], id }; if (kp === "w") { o.innerHTML = keepAt(x); o.querySelector("[data-kp=w]").focus(); } toast(`صارت في ${inPlace(x)}`); }); return; } const mv = e.target.dataset?.mv; if (mv && e.target.value) { const w = e.target.value; save(mv, { w }).then(ok => ok && toast("انتقلت إلى " + PLACES[w])); return; } if (e.target.id === "nview") { S.view = e.target.value; render(); } if (e.target.id === "am") { S.dlg.a.m = +e.target.value; dlg.querySelectorAll("[data-m]").forEach(b => { b.dataset.m = e.target.value; }); results(); } });
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "gw") { e.preventDefault(); $("[data-a=gwset]").click(); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "gw" || e.target.closest?.("#svb"))) { e.preventDefault(); $(e.target.id === "gw" ? "[data-a=gwset]" : "[data-a=svset]").click(); } });
 document.addEventListener("change", e => {   // تغيّرت الوحدة: نفس الكمية بالوحدة الجديدة
-  if (e.target.id !== "lu" && e.target.id !== "unit") return; const b = qtyBox(), a = S.dlg.a, g = a.f ? a.f.g : a.g, v = num(b.i.value);
-  if (v && g) b.i.value = e.target.value === "g" ? r1(v * g) : r3(v / g); live();
+  if (e.target.id !== "lu" && e.target.id !== "unit") return; const un = e.target.value, a = S.dlg.a, g = fit(a.f || a, "s").g, v = num(qtyBox().i.value); setUn(un); const b = qtyBox();
+  if (v && g) b.i.value = un === "g" ? r1(v * g) : r3(v / g); live();
 });
 document.addEventListener("change", e => { if (e.target.id === "jump" && /^\d{4}-\d\d-\d\d$/.test(e.target.value)) { S.date = e.target.value; render(); } });
 document.addEventListener("change", async e => {
