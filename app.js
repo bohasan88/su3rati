@@ -652,7 +652,7 @@ async function heard(T, a) {            // T: احتمالات السمّاع ل
   for (let i = 0; i + 1 < r.items.length; i++) { const [x, y] = r.items.slice(i, i + 2), w = x.said?.split(" ").at(-1), v = y.said?.split(" ")[0];   // «Salt and Vinegar» نكهة وحدة مو صنفين
     if (x.f || y.f || x.k || y.k || y.g || !LATIN(w + v) || !new RegExp(`${w} (and|&) ${v}`, "i").test(r.text)) continue;
     const z = await Promise.race([Db.find(x.said + " " + y.said, 4), new Promise(no => setTimeout(no, 5000))]).catch(() => null); if (z && !z.part && new RegExp(`${w}s? *(&|and|n) *${v}`, "i").test(z.items[0]?.n)) r.items.splice(i--, 2, { ...x, said: `${x.said} & ${y.said}`, opts: [] }); }
-  await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), W = z.local.slice(0, 3), G = [...W, ...z.foods.slice(0, W.length ? 1 : 2)], P = z.part && G.length ? [] : z.items; x.opts = [...x.opts.filter(o => !o.about || !G.length), ...G, ...P].slice(0, 9); const was = x.said; x.said = Speech.spell(was, z.items.map(f => f.n)); r.text = Speech.spell(r.text, z.items.map(f => f.n)); } catch { } }));
+  await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), W = z.local.slice(0, 3), G = [...W, ...z.foods.slice(0, W.length ? 1 : 2)], P = z.part && G.length ? [] : z.items; x.opts = [...x.opts.filter(o => !o.about || !G.length), ...sureUp([...G, ...P])].slice(0, 9); const was = x.said; x.said = Speech.spell(was, z.items.map(f => f.n)); r.text = Speech.spell(r.text, z.items.map(f => f.n)); } catch { } }));
   let items = r.items.map(fitted);
   if (asks && items.some(x => !x.f && !x.k)) try { const v = await understand(T[0], L); if (v.length && v.filter(x => x.f).length > items.filter(x => x.f).length) items = v.map(x => ({ q: 1, ...x, said: x.said || x.f.n })); } catch { }
   if (S.dlg?.a === a) open_("voice", { m: a.m, t: [a.was, r.text].filter(Boolean).join("، "), items: [...(a.keep || []), ...items], base: a.keep, was0: a.was });
@@ -786,21 +786,31 @@ function favList(m) {
   return out;
 }
 const favHtml = m => { favs = favList(m); return `<div class="head hist"><h2>المفضلة</h2></div>` + (favs.length ? `<div class="favs">${favs.map((f, i) => item({ ...f, id: String(i) }, "fav", "peek")).join("")}</div>` : `<p class="mute">اضغط النجمة جنب أي أكلة وتثبت هنا.</p>`); };
-const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "again") { const [d, x] = id.split("/"); const e = day(d).e.find(e => e.id === x); return e && renew(e); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
+const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "in") { const [d, i] = id.split("/"), x = docs[d]?.items?.[i]; return x && { ...clean(x), q: 1 }; } if (k === "again") { const [d, x] = id.split("/"); const e = day(d).e.find(e => e.id === x); return e && renew(e); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
 const item = (f, a, tap = a) => S.ed ? `<div class="item"><button type="button" data-a="mend" data-k="${a}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة</small></button><button type="button" class="put" data-a="mend" data-k="${a}" data-id="${esc(f.id)}" aria-label="عدّل ${esc(f.n)}">${svg("pen")}</button></div>` : `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
+// أصناف داخل وجباته وما هي محفوظة لحالها: تطلع بالبحث مع اسم وجبتها
+function inside(q) {
+  const own = mine("f-").filter(x => !x.items).map(x => norm(x.n)), seen = new Set(), W = q.split(/\s+/), out = [];
+  for (const d of [...mine("f-"), ...mine("r-")]) (d.items || []).forEach((x, i) => {
+    const n = norm(x.n || ""), T = toks(n); if (!n || x.k == null || seen.has(n) || own.some(o => n === o || n.endsWith(" - " + o)) || !W.every(w => n.includes(w) || T.some(t => alike(w, t)))) return;
+    seen.add(n); out.push({ ...clean(x), q: 1, id: d.id + "/" + i, b: "من " + d.n });
+  });
+  return out.slice(0, 8);
+}
 function results() {
   const key = x => norm(x.n) + r0(x.k), a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
-  const saved = mine("r-").filter(hit).map(x => item({ ...x, u: x.items.length + " أصناف", k: total(x.items).k }, "putmeal")).join(""), F = mine("f-").filter(hit), list = L => L.map(x => item(x, "pick")).join("");
-  const head = (t, x = "") => `<div class="head hist"><h2>${t}</h2>${x}</div>`, none = t => `<p class="mute">${t}</p>`; let h;
+  const up = L => q ? sureUp(L) : L, saved = mine("r-").filter(hit).map(x => item({ ...x, u: x.items.length + " أصناف", k: total(x.items).k }, "putmeal")).join(""), F = up(mine("f-").filter(hit)), list = L => L.map(x => item(x, "pick")).join("");
+  const head = (t, x = "") => `<div class="head hist"><h2>${t}</h2>${x}</div>`, none = t => `<p class="mute">${t}</p>`; let h, about = "";
   if (kind in PLACES) h = edHead(kind, newBtn(kind, a.m, "sec")) + (byPlace([...mine("r-").map(x => ({ ...x, u: x.items.length + " أصناف", k: total(x.items).k })), ...F].filter(hit), kind, q, x => item(x, x.id.startsWith("r-") ? "putmeal" : "pick")) || none(q ? "ما لقينا شي بهذا الاسم." : "ما فيه شي للحين."));
   else {
-    const near = q ? mine("f-").filter(x => !x.items && !/^وجبة/.test(x.u) && (sameFood(x.n, q) || !hit(x) && toks(q).every(w => toks(x.n).some(y => alike(w, y))))).slice(0, 3) : [], H = history_().filter(x => hit(x) && !near.some(y => key(y) === key(x))), had = new Set([...H, ...near].map(key)), fresh = x => !had.has(key(x));
+    const near = q ? mine("f-").filter(x => !x.items && !/^وجبة/.test(x.u) && (sameFood(x.n, q) || !hit(x) && toks(q).every(w => toks(x.n).some(y => alike(w, y))))).slice(0, 3) : [], H = up(history_().filter(x => hit(x) && !near.some(y => key(y) === key(x)))), had = new Set([...H, ...near].map(key)), fresh = x => !had.has(key(x));
     h = q ? `<div style="height:18px"></div>${near.length ? list(near) : ""}<div id="menu"></div>` : favHtml(a.m) + head("السجل", edBtn() + `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
     if (q || !H.length) h += saved + list(F.filter(fresh));
-    if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) h += head("قيم تقريبية") + list(B); }
+    if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) about = head("قيم تقريبية") + list(B); }
   }
+  dbOwn = ""; if (q) { const I = inside(q); if (I.length) dbOwn = head("داخل وجباتك") + I.map(x => item(x, "in")).join(""); dbOwn += about; }   // بعد الموثوق
   if (q) h += `<div id="dbres"></div><button type="button" class="sec" style="margin-top:16px" data-a="newfood" data-m="${a.m}">ما لقيتها؟ أضفها كأكلة جديدة</button>`;
-  $("#res").innerHTML = h; clearTimeout(dbWait); if (q.length > 1) { const t = $("#q").value; if (dbLast?.q === t) dbShow(); else { $("#dbres").innerHTML = `<p class="mute" role="status">أدوّر في قاعدة المنتجات...</p>`; dbWait = setTimeout(() => dbFind(t), 350); } }
+  $("#res").innerHTML = h; clearTimeout(dbWait); if (q.length > 1) { const t = $("#q").value; if (dbLast?.q === t) dbShow(); else { $("#dbres").innerHTML = `<p class="mute" role="status">أدوّر في قاعدة المنتجات...</p>` + dbOwn; dbWait = setTimeout(() => dbFind(t), 350); } }
 }
 const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel="noopener">${t}</a>${x}`, SOURCE = {   // مصدر أرقام مطاعم الكويت
   luren: by("منيو لورين", "https://lurencompany.com", "، والمطعم كاتب إنها تقريبية وتختلف مع الإضافات."), fida: by("منيو مطعم فضة", "https://fidarestaurent.com", "."),
@@ -808,32 +818,37 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
   jsmk: by("موقع JSMK الرسمي", "https://jismik.store", ". بدون الحليب والإضافات."), tryone: by("صفحة المنتج في City Hypermarket", "https://www.cityhyper.com/protein-energy-bars/", "، والسعرات من Lulu وطلبات. ما لقينا موقع رسمي، فقارنها بالملصق أول مرة."),
   kfm: by("موقع شركة المطاحن الكويتية", "https://www.kuwaitflourmills.com/Home/Products/ProductsDetail", ". الأصناف اللي الموقع ما كتب سعراتها، حسبناها من البروتين والكارب والدهون المكتوبة."), alalali: by("موقع العلالي الرسمي", "https://alalali.com/en/products-overview/", "."), kdd: by("متجر KDD الرسمي", "https://eshop.kddc.com/en/", "."), kdcow: by("متجر KDCow الرسمي", "https://order.kdcow.com", " وملصقات منتجاته."),
+  cantina: by("Nutrina، موزّعهم بالكويت", "https://shop.nutrinatrading.com/category/cantina-maria-products/", "، وحجم XL مطابق للملصق."),
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
-const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
+const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali cantina".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
 const sure = f => f.v === 1 || TRUE_.has(f.src) && !f.odd, tick = f => sure(f) ? ` <i class="vok" role="img" aria-label="أرقام موثّقة" title="أرقام موثّقة">✓</i>` : "";
 const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
 const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
 const inPlace = x => { const w = placeOf(x), s = w && secOf(x, w); return `«${PLACES[w] || "بدون مكان"}»${s ? "، " + (secsNow().all[s] || s) : ""}`; };
 const keepBtn = (f, i, c) => (f.src || f.bc) && !f.id ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.house(f.src) && !Db.shop(f.src) ? Db.house(f.src) : PLACES[keepTo(f).w])}`}</button>` : "";
 const keepAt = x => { const w = placeOf(x), s = secOf(x, w); return `<label>المكان<select data-kp="w">${placeOpts(w)}</select></label>` + (SEC[w] ? `<label>القسم<select data-kp="s">${secOpts(w, s)}</select></label>` : w ? `<label>المطعم أو الماركة<input data-kp="s" list="krests" value="${esc(s)}" maxlength="40" autocomplete="off"></label><datalist id="krests">${outNames().map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""); };
-let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
+const sureUp = L => [...L.filter(sure), ...L.filter(f => !sure(f))];   // الموثوق دايماً فوق
+let dbOwn = "", dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
 async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
   if ($("#q")?.value === q) { const menu = r.local.length > 15 ? r.local.filter(Db.inMenu) : []; dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local], menu, cats: Db.cats(menu) }; dbShow(); }
 }
 const ODD = [, "السعرات ما تركب على الماكروز، راجع المنيو أو الملصق", "رقمه غريب على نوعه، لا تعتمده إلا إذا طابق الملصق", "كان مسجل بأرقام الحصة وحوّلناه لـ 100 غ، قارنه بالملصق"];
-function dbShow() {
-  const o = $("#dbres"), r = dbLast; if (!o) return; const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>" + ODD[f.odd] : (f.src === "off" || f.bc) && !f.v ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`, sec = (t, L, from) => L.length ? `<div class="head hist"><h2>${t}</h2></div>` + L.map((f, i) => row(f, i + from)).join("") : "";
-  const A = sec(r.part ? "منتجات قريبة" : "منتجات", r.items, 0), B = sec("أكل طازج ومطبوخ", r.foods, r.items.length), from = r.items.length + r.foods.length, menu = r.cats?.length > 1, box = $("#menu");   // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
-  const rest = menu ? r.local.map((f, i) => Db.inMenu(f) ? "" : row(f, i + from)).join("") : "", K = menu ? rest && `<div class="head hist"><h2>مطاعم الكويت ومنتجاتها</h2></div>` + rest : sec("مطاعم الكويت ومنتجاتها", r.local, from);
-  if (menu && box) {
+function dbShow() {                      // قسمين منفصلين: الموثوق فوق دايماً، وغير الموثوق تحته
+  const o = $("#dbres"), r = dbLast; if (!o) return; const twin = f => r.items.filter(x => x.n === f.n).length > 1;
+  const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}${f.pk && twin(f) ? "، العبوة " + esc(f.pk) : ""}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>" + ODD[f.odd] : (f.src === "off" || f.bc) && !f.v ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`;
+  const box = $("#menu"), menu = r.cats?.length > 1, at = new Map(r.L.map((f, i) => [f, i])), rows = L => L.map(f => row(f, at.get(f))).join("");
+  const local = menu ? r.local.filter(f => !Db.inMenu(f)) : r.local, all = r.foods[0]?.basic ? [...r.foods, ...local, ...r.items] : r.part ? [...local, ...r.foods, ...r.items] : [...r.items.filter(sure), ...local, ...r.items.filter(f => !sure(f)), ...r.foods], yes = all.filter(sure), no = all.filter(f => !sure(f));
+  if (menu && box) {                     // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
     const own = document.querySelectorAll("#res > .item").length, C = [...(own ? [["own", "عندك", own]] : []), ...r.cats]; if (!C.some(c => c[0] === r.cat)) r.cat = C[0][0];
-    box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${esc(k)}" aria-pressed="${k === r.cat}">${esc(t)} <small>${n}</small></button>`).join("")}</div>` + r.local.map((f, i) => Db.inMenu(f) && Db.sec(f) === r.cat ? row(f, i + from) : "").join("");
+    box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${esc(k)}" aria-pressed="${k === r.cat}">${esc(t)} <small>${n}</small></button>`).join("")}</div>` + rows(sureUp(r.local.filter(f => Db.inMenu(f) && Db.sec(f) === r.cat)));
   }
-  const key = A || B || K || menu ? `<p class="mute key"><i class="vok">✓</i> أرقام من المطعم أو الشركة نفسها، أو من جهة حكومية</p>` : "";
-  o.innerHTML = (r.off ? "" : key) + (r.off ? `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A || B || K || menu ? (r.foods[0]?.basic ? B + K + A : K + (r.part ? B + A : A + B)) : `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`);
+  const key = `<p class="mute key"><i class="vok">✓</i> أرقام من المطعم أو الشركة نفسها، أو من الملصق، أو من جهة حكومية</p>`;
+  const A = yes.length ? `<div class="head hist"><h2>موثوق <span class="vok" aria-hidden="true">✓</span></h2>${no.length ? `<button type="button" class="sec" data-a="dbdown">غير الموثوق (${no.length})</button>` : ""}</div>` + key + rows(yes) : menu ? key : "";
+  const B = no.length ? `<div class="head hist" id="dbno" tabindex="-1"><h2>غير موثوق</h2></div><p class="mute key">${no.some(f => f.bc) ? "أغلبها رفعها الناس. " : ""}قارنها بالملصق قبل ما تسجلها.</p>` + rows(no) : "";
+  o.innerHTML = r.off ? dbOwn + `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A + dbOwn + B || `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
 function partResults() {
   const q = norm($("#ps").value.trim()), L = partList().filter(x => q.split(/\s+/).every(w => hay(x).includes(w))).slice(0, 60);
@@ -885,6 +900,7 @@ const act = {
   day: d => { S.tab = "day"; S.trail = []; S.date = d.n; close_(); render(true); scrollTo(0, 0); },
   tab: d => { S.ed = 0; S.trail = ["day", "progress"].includes(d.n) ? [] : [...S.trail, S.tab]; S.tab = d.n; render(true); scrollTo(0, 0); }, go: d => { S.date = shift(S.date, +d.n); render(); }, span: d => { S.span = +d.n; render(); }, close: close_,
   add: (d, b) => { S.ed = 0; open_("add", { m: b?.closest("#nav") ? nowMeal() : +d.m }); }, /* زر الشريط: وجبة الوقت الحالي */ pick: d => look(fetch_("pick", d.id), S.dlg.a.m), peek: d => look(fetch_("fav", d.id), S.dlg.a.m),
+  in: d => look(fetch_("in", d.id), S.dlg.a.m),
   again: d => look(fetch_("again", d.id), S.dlg.a.m),
   edit: d => { const e = day(S.date).e.find(x => x.id === d.id); if (e) look(e, e.m, d.id); },
   split: () => { const l = holdLook(); l.aim = sums(l).k; l.items = []; l.rest = null; l.dirty = l.keep = 1; l.nu = null; open_("look", l); },
@@ -923,6 +939,7 @@ const act = {
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(), micen: () => mic(1),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbcat: d => { dbLast.cat = d.s; dbShow(); $(`#menu [data-s="${d.s}"]`)?.focus({ preventScroll: true }); },
+  dbdown: () => { const e = $("#dbno"); e.scrollIntoView({ block: "start" }); e.focus({ preventScroll: true }); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ar, ...x } = f; open_("amount", { m: a.m, odd, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
   keepdb: (d, b) => {                    // ينحفظ بمكانه المقترح، وتحته يختار البيت أو الجمعية أو أي مطعم
     const a = S.dlg.a, f = d.n === "" ? { ...a.f, ...(a.bc && { bc: a.bc }) } : dbLast.L[+d.n], had = kept(f), id = had?.id || "f-" + uid();
@@ -953,6 +970,7 @@ const act = {
     save("places", { secs: { [a.w]: { [a.k]: "" } } }).then(ok => { if (ok) { fresh_(); toast("انحذف القسم " + a.t, () => save("places", { secs: { [a.w]: { [a.k]: was } } }).then(fresh_)); } });
   },
   mend: d => {                           // وجبة لها مكونات تفتح مكوناتها، وغيرها اسمه وأرقامه ومكانه
+    if (d.k === "in") return act.mend({ k: "putmeal", id: d.id.split("/")[0] });
     const e = fetch_(d.k, d.id), id = d.k === "pick" || d.k === "putmeal" ? d.id : e && (docs[e.src] ? e.src : srcOf(e.n)), x = id && docs[id], back = backTo();
     if (x?.items) return open_("look", { fix: 1, back, m: nowMeal(), id: "", src: id, was_: x.n, n: x.n, w: placeOf({ ...x, id }), s: secOf({ ...x, id }), u: x.u || "وجبة", g: x.g || 0, q: 1, dish: true, items: x.items.map(clean), rest: x.rest ? { ...x.rest } : null, lost: x.lost ? 1 : 0, nu: x.nu || null });
     if (x) return open_("food", { f: { ...x, id }, back }); if (e) look(e, S.dlg?.a.m ?? nowMeal());
@@ -1167,7 +1185,7 @@ async function restore(file) {            // النسخة تحل محل المو
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "a6ab49ef7c9c"; let newer = false;
+const VER = "bef93c741157"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
@@ -1196,10 +1214,15 @@ document.addEventListener("change", async e => {
 /* ---------- التشغيل ---------- */
 new ResizeObserver(charts).observe($("#main"));
 const fields = () => Object.fromEntries([...document.querySelectorAll("#dlg input[id]:not([type=file]),#dlg textarea,#dlg select,#main input[id]:not([type=file]),#main select")].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]));
+// اختصارات أيقونة التطبيق (manifest.json): ?go=scan يفتح الباركود على طول
+function shortcut() {
+  const go = web && new URLSearchParams(location.search).get("go"); if (!go) return; history.replaceState(null, "", location.pathname);
+  if (["add", "scan", "voice", "quick"].includes(go)) act[go]({ m: nowMeal() });
+}
 const start = d => {
   if (d?.S) S = { ...S, ...d.S }; render(true); if (S.dlg) { open_(S.dlg.name, S.dlg.a); if (S.dlg.name === "scan") camera(); }
   const put = () => { for (const [i, v] of Object.entries(d?.v || {})) { const x = document.getElementById(i); if (x) x.type === "checkbox" ? x.checked = v : x.value = v; } if ($("#q")) results(); live(); };
-  put(); connect().then(() => local && put());
+  put(); connect().then(() => { if (local) put(); shortcut(); });
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, v: fields() }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
