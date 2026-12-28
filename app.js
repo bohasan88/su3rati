@@ -1198,7 +1198,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "e848e3fc9c18"; let newer = false;
+const VER = "50ec72a61f7c"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
@@ -1247,7 +1247,7 @@ async function fromApp() {             // أول تشغيل: بيانات منق
 }
 window.su3ratiImport = fromApp; window.su3ratiGo = go => { if (dlg.open) close_(); act[go]?.({ m: nowMeal() }); };
 window.su3ratiBack = () => { if (dlg.open) { (dlg.querySelector("[data-a=close]") || { click: close_ }).click(); return true; } if (S.tab !== "day") { act.tab({ n: "day" }); return true; } return false; };
-const APK_READY = false;   // يصير true لما ينزل su3rati.apk في الموقع
+const APK_READY = true;
 const appBox = () => !APK_READY || App || !/Android/i.test(navigator.userAgent) ? "" : `<section><h2>تطبيق الأندرويد والـwidget</h2><p class="mute" style="margin-block:4px 12px">نفس تطبيقك، ومعه widget لشاشة الجوال الرئيسية. بعد ما تثبته اضغط «انقل بياناتي».</p><div class="acts"><a class="pri" href="su3rati.apk" download>1. نزّل التطبيق</a><button class="sec" data-a="toapp">2. انقل بياناتي للتطبيق</button></div></section>`;
 /* ---------- التشغيل ---------- */
 new ResizeObserver(charts).observe($("#main"));
