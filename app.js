@@ -60,19 +60,20 @@ async function connect() {
 }
 
 // تصحيح طلبه صاحب التطبيق: منيو Portion تغيّر. يمس الأكلة المحفوظة ومفضلتها بس إذا عليها الأرقام القديمة بالضبط، والسجل السابق ما يتغير
-const FIXED = [["Alalali sweet corn whole kernel", [73, 2.2, 13, 1.4], [82.4, 2.6, 15.5, 1.1], { v: 1, alt: { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5 } }], ["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
+const FIXED = [["Wrap Tortillas With Whole Wheat 8 Pack - MF", [122, 3.6, 20.2, 2.3], [118, 3.9, 20.4, 2.2], { v: 1, u: "حبة 38 غ", g: 38, alt: { u: "100 غ", g: 100, k: 310.5, p: 10.3, c: 53.7, f: 5.8 } }], ["Wrap Tortillas 12 Pack - MF", [67, 2, 11.1, 1.3], [82, 2, 13.8, 2], { v: 1, u: "حبة 26 غ", g: 26, alt: { u: "100 غ", g: 100, k: 315.4, p: 7.7, c: 53.1, f: 7.7 } }], ["Wrap Tortillas 6 Pack - MF", [190, 5.3, 32.5, 3.7], [205, 5.1, 34.5, 5], { v: 1, u: "حبة 65 غ", g: 65, alt: { u: "100 غ", g: 100, k: 315.4, p: 7.8, c: 53.1, f: 7.7 }, pk: "390 غ" }], ["Alalali sweet corn whole kernel", [73, 2.2, 13, 1.4], [82.4, 2.6, 15.5, 1.1], { v: 1, alt: { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5 } }], ["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
 // حصة أصناف محفوظة بدون باركود، من ملصق نفس المنتج ونفس الأرقام. حلوم المراعي من almarai.com، والباقي من Open Food Facts
 const SERVES = [["Light Cheese Slices", [235, 31, 0, 11.6], 25], ["حلوم لايت", [253, 23, 2, 17], 30], ["Chicken Strips", [190, 15, 15, 8], 100], ["Chicken Breast Boneless", [120, 22.5, 0, 2.6], 100], ["Beef Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["حليب قليل الدسم", [50, 3, 5, 2], 100],
   // هذي ما لقينا حصتها منشورة: الشائعة على ملصقات نفس النوع (web/db/typ.json)، ومكتوب عندها إنها شائعة
   ["Fully Cooked Sliced Roast Beef (Pepper)", [137, 26.6, 0.3, 1.3], 40, 1], ["Toast", [219, 28, 22, 2.2], 50, 1], ["Halloumi", [220, 20, 1.4, 16], 30, 1], ["Salmon", [224, 20, 0, 16], 113, 1], ["Meatballs", [217, 13, 14.3, 12], 85, 1], ["جبنة أريش", [184, 19, 7, 9], 113, 1], ["لبنة شتورة", [108, 14, 4.3, 3.5], 30, 1], ["Tenderloin Steak", [243, 27, 0, 14.2], 112, 1], ["شاورما دجاج شرقي", [235, 17, 10.2, 14], 112, 1], ["شاورما دجاج بالخلطة اللبنانية", [233, 17, 21, 9], 112, 1], ["Chicken Shawarma", [192, 16, 5, 12], 112, 1], ["تيركي", [229, 13, 41, 1.4], 60, 2]];
 const oldNums = (x, n, v) => x?.n === n && ["k", "p", "c", "f"].every((m, i) => +x[m] === v[i]);
+const resize = ([, , , m]) => m?.g ? { u: m.u, g: m.g, alt: m.alt } : {};   // تغيّر وزن الحبة نفسها
 function fixItems(x) {                  // وجبة داخلها صنف تصحح: الأصناف والمجموع الجديد، أو لا شي
   if (!Array.isArray(x?.items)) return null; const d = [0, 0, 0, 0]; let hit = 0;
-  const items = x.items.map(i => { const F = FIXED.find(([n, was]) => oldNums({ ...i, n }, n, was) && (i.n === n || i.n.endsWith(" - " + n))); if (!F) return i; hit = 1; F[2].forEach((v, j) => d[j] += (v - F[1][j]) * (i.q ?? 1)); return { ...i, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3] }; });
+  const items = x.items.map(i => { const F = FIXED.find(([n, was]) => oldNums({ ...i, n }, n, was) && (i.n === n || i.n.endsWith(" - " + n))); if (!F) return i; hit = 1; F[2].forEach((v, j) => d[j] += (v - F[1][j]) * (i.q ?? 1)); return { ...i, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3], ...resize(F) }; });
   return hit ? { items, ...(x.k != null && Object.fromEntries(["k", "p", "c", "f"].map((m, j) => [m, r1(x[m] + d[j])]))) } : null;
 }
 // إضافة من السجل: تاخذ الرقم المصحح، واليوم القديم نفسه ما يتغير
-const renew = e => { const F = e && FIXED.find(([n, was]) => oldNums(e, n, was)); return F ? { ...e, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3] } : { ...e, ...fixItems(e) }; };
+const renew = e => { const F = e && FIXED.find(([n, was]) => oldNums(e, n, was)); return F ? { ...e, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3], ...resize(F) } : { ...e, ...fixItems(e) }; };
 function fixOld() {
   const old = oldNums, pin = {}, jobs = [];
   for (const [n, was, now, more] of FIXED) {
@@ -171,7 +172,7 @@ const PLACE0 = { home: "البيت", shop: "الجمعية", out: "المطاع�
 const placeOf = x => x.w in PLACES ? x.w : docs.places?.map?.[x.id] || ((x.id || "").startsWith("r-") ? "home" : "");   // w = مكان الأكلة
 const SEC0 = {
   home: { rice: "عيش", sand: "سندويشات وبرقر", wrap: "تورتيلا وراب", pizza: "بيتزا", egg: "بيض وريوق", grill: "لحم ودجاج" },
-  shop: { dairy: "أجبان وألبان وبيض", meat: "لحوم ودجاج وسمك", bread: "مخبوزات", grain: "رز وحبوب", sauce: "معلبات وصوصات", snack: "سناكات وبروتين", fruit: "فواكه وخضار" } };
+  shop: { dairy: "أجبان وألبان وبيض", meat: "لحوم ودجاج وسمك", bread: "مخبوزات", grain: "رز وحبوب", sauce: "معلبات وصوصات", snack: "سناكات وبروتين", fruit: "فواكه وخضار", meal: "وجبات جاهزة", drink: "عصاير ومشروبات" } };
 let secs_ = null;                         // الأقسام بعد تعديله: places.secs[المكان][القسم] = اسمه الجديد، وفاضي يعني محذوف
 const secsNow = () => { const o = docs.places?.secs; if (!secs_ || secs_.of !== o) { const L = w => Object.fromEntries(Object.entries({ ...SEC0[w], ...o?.[w] }).filter(x => x[1])), home = L("home"), shop = L("shop"); secs_ = { of: o, home, shop, all: { ...home, ...shop } }; } return secs_; };
 const SEC = { get home() { return secsNow().home; }, get shop() { return secsNow().shop; } }, isSec = v => v in SEC0.home || v in SEC0.shop || /^sec-/.test(v);
@@ -301,9 +302,9 @@ ${docs.fast?.start ? `<section class="tint" style="--mc:var(--m0)"><div class="h
 <div class="tabs shelf ${none ? "four" : ""}">${[...Object.entries(PLACES), ...(none ? [["none", `بدون مكان (${none})`]] : [])].map(([n, l]) => `<button data-a="shelf" data-n="${n}" aria-pressed="${k === n}">${esc(l)}</button>`).join("")}</div>
 ${k in PLACES ? edHead(k) : ""}<div id="fres">${shelf_("")}</div>${P.length ? `<button class="txt mid" data-a="shelf" data-n="old">السجل السابق</button>` : ""}${k in PLACES && !S.ed ? `<div class="foot">${newBtn(k, null, "pri")}${k === "out" ? `<button class="sec" data-a="brand">ماركة أو مطعم جديد</button>` : ""}</div>` : ""}`;
   },
-  data() { return `<div class="cols solo"><section><h2>انقل سجلك السابق</h2><p class="mute" style="margin-block:4px 12px">اختر ملف ZIP اللي وصلك من تصدير تطبيقك السابق، أو ملفات CSV اللي داخله: التغذية والتمارين والقياسات. تنحفظ كل وجبة على تاريخها. ملف التصدير فيه مجموع كل وجبة فقط، بدون أصنافها ولا أكلاتك الخاصة.</p><input type="file" id="csv" multiple accept=".csv,.zip,text/csv,application/zip" aria-label="ملفات السجل"><label style="margin-top:10px">وحدة الوزن في الملف<select id="unitw"><option value="1">كيلوغرام</option><option value="0.45359237">رطل</option></select></label><p id="csvOut" role="status"></p><div class="acts" id="csvGo"></div></section>
+  data() { getPacked(); return `<div class="cols solo"><section><h2>انقل سجلك السابق</h2><p class="mute" style="margin-block:4px 12px">اختر ملف ZIP اللي وصلك من تصدير تطبيقك السابق، أو ملفات CSV اللي داخله: التغذية والتمارين والقياسات. تنحفظ كل وجبة على تاريخها. ملف التصدير فيه مجموع كل وجبة فقط، بدون أصنافها ولا أكلاتك الخاصة.</p><input type="file" id="csv" multiple accept=".csv,.zip,text/csv,application/zip" aria-label="ملفات السجل"><label style="margin-top:10px">وحدة الوزن في الملف<select id="unitw"><option value="1">كيلوغرام</option><option value="0.45359237">رطل</option></select></label><p id="csvOut" role="status"></p><div class="acts" id="csvGo"></div></section>
 <section><h2>زر تصدير أكلاتك بأسمائها</h2><p class="mute" style="margin-block:4px 12px">انسخ الزر واحفظه كعلامة في المتصفح، وشغّله وأنت في myfitnesspal.com. يقرأ أكلاتك ووجباتك ووصفاتك ويومياتك وينزلها في ملف واحد.</p><button class="pri" data-a="exporter">انسخ الزر</button></section>
-<section><h2>نسخة احتياطية</h2><div class="acts"><button class="sec" data-a="backup">${web ? "نزّل نسخة من بياناتي" : "انسخ كل بياناتي"}</button></div>${local ? `<h3 style="margin-top:22px">استرجع نسخة</h3><p class="mute" style="margin-block:4px 12px">اختر ملف النسخة. بياناتها تحل محل الموجود على هذا الجهاز.</p><input type="file" id="restore" accept=".json,.txt,application/json" aria-label="ملف النسخة"><p id="restOut" role="status"></p>` : ""}</section></div>`; },
+${web ? appBox() : ""}<section><h2>نسخة احتياطية</h2><div class="acts"><button class="sec" data-a="backup">${web ? "نزّل نسخة من بياناتي" : "انسخ كل بياناتي"}</button></div>${local ? `<h3 style="margin-top:22px">استرجع نسخة</h3><p class="mute" style="margin-block:4px 12px">اختر ملف النسخة. بياناتها تحل محل الموجود على هذا الجهاز.</p><input type="file" id="restore" accept=".json,.txt,application/json" aria-label="ملف النسخة"><p id="restOut" role="status"></p>` : ""}</section></div>`; },
   goals() {
     const G = goal(), I = G.calc || {}, W = weights().at(-1);
     const f = (id, l, v, x = "") => `<label>${l}<input id="${id}" inputmode="decimal" value="${esc(v ?? "")}" ${x}></label>`;
@@ -344,7 +345,7 @@ function render(force) {
   const typing = $("#fs")?.value;
   if (force || !(S.tab === "goals" && $("#goals") || S.tab === "data" && $("#csv"))) $("#main").innerHTML = (views[S.tab] || views.day)();
   if (typing && $("#fs")) { $("#fs").value = typing; $("#fres").innerHTML = shelf_(norm(typing.trim())); }
-  charts();
+  charts(); tellApp();
 }
 
 /* ---------- النوافذ ---------- */
@@ -557,7 +558,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
     return `<div class="cam"><video id="cam" playsinline muted hidden></video><div class="aim" id="aim" hidden><i></i></div>
 <div class="camtop"><button data-a="close" type="button" aria-label="إغلاق">${svg("x")}</button><button data-a="torch" id="torch" type="button" aria-label="الفلاش" aria-pressed="false" hidden>${svg("bolt")}</button></div>
 <div class="camsay"><p id="scanOut" role="status">نفتح الكاميرا...</p><div id="camNo" hidden><button class="pri" type="button" data-a="cam">جرّب الكاميرا مرة ثانية</button><button class="sec" type="button" data-a="copylink">انسخ رابط التطبيق</button><label class="file sec">صوّر الباركود<input type="file" id="shot" accept="image/*" capture="environment"></label></div></div>
-<form id="scan"><input id="bcn" inputmode="numeric" maxlength="20" placeholder="أو اكتب رقم الباركود" aria-label="رقم الباركود" autocomplete="off"><button class="pri">ابحث</button><small>بيانات المنتجات من <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> برخصة ODbL</small></form></div>`;
+<form id="scan"><input id="bcn" inputmode="numeric" maxlength="20" placeholder="أو اكتب رقم الباركود" aria-label="رقم الباركود" autocomplete="off"><button class="pri">ابحث</button><small>بيانات المنتجات من <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> برخصة ODbL، و<a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">USDA FoodData Central</a></small></form></div>`;
   },
   voice(a) {                           // ضغطة وحدة: يسمع، ولما تسكت تطلع النتيجة
     const it = a.items, box = `<form id="voice" ${it || Rec && !a.photo ? "hidden" : ""}><label>اكتب اللي أكلته<textarea id="vt" rows="2" placeholder="مثال: Chicken Wrap و 2 توست">${esc(a.t || "")}</textarea></label><div class="acts"><button class="pri" id="vgo">طلّع النتيجة</button></div></form>`;
@@ -598,7 +599,7 @@ const camOff = t => { const n = $("#camNo"); if (!n) return; n.hidden = false; $
 async function camera() {
   quiet(); const me = camRun; let s; if (!$("#cam")) return; $("#camNo").hidden = true; scanSay("نفتح الكاميرا...");
   try { if (!navigator.mediaDevices?.getUserMedia) throw 0; s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
-  catch (e) { if (me === camRun) camOff(e?.name === "NotFoundError" ? "ما لقينا كاميرا في هذا الجهاز." : e?.name === "NotReadableError" ? "الكاميرا مشغولة في تطبيق ثاني. سكّره وجرّب مرة ثانية." : "الكاميرا مقفلة هنا. إذا فاتح من تطبيق كلود، انسخ الرابط والصقه في Chrome. وإذا أنت في Chrome، اسمح لـ claude.ai بالكاميرا."); return; }
+  catch (e) { if (me === camRun) camOff(e?.name === "NotFoundError" ? "ما لقينا كاميرا في هذا الجهاز." : e?.name === "NotReadableError" ? "الكاميرا مشغولة في تطبيق ثاني. سكّره وجرّب مرة ثانية." : App ? "الكاميرا مقفلة. اسمح لسعراتي بالكاميرا من إعدادات الجوال." : "الكاميرا مقفلة هنا. إذا فاتح من تطبيق كلود، انسخ الرابط والصقه في Chrome. وإذا أنت في Chrome، اسمح لـ claude.ai بالكاميرا."); return; }
   const v = $("#cam"); if (me !== camRun || !v) return s.getTracks().forEach(t => t.stop());
   stream = s; v.srcObject = s; v.hidden = $("#aim").hidden = false; scanSay("وجّه الكاميرا على الباركود");
   const tr = s.getVideoTracks()[0], can = tr.getCapabilities?.() || {}; $("#torch").hidden = !can.torch;
@@ -628,7 +629,11 @@ async function gotCode(c) {
 
 /* ---------- الصوت، وقراءة الملصق ---------- */
 const MICOFF = "المايك غير متاح للصفحة هنا. اضغط داخل المربع واستخدم مايك الكيبورد في جوالك.";
-let Rec = self.SpeechRecognition || self.webkitSpeechRecognition, hear = null, ask = null;
+// تطبيق الأندرويد يفتح نفس الموقع ويعطينا Su3ratiApp: السمّاع، وحفظ الملف، وأرقام الـwidget
+const App = web && window.Su3ratiApp || null;
+class AppRec { start() { AppRec.now = this; App.listen(this.lang || "ar-KW"); } stop() { App.stopListening(); } abort() { AppRec.now = null; App.cancelListening(); } }
+window.su3ratiHear = (type, x) => { const h = AppRec.now; if (!h) return; if (type === "result") h.onresult?.({ results: [Object.assign(x.map(t => ({ transcript: t })), { isFinal: true })] }); else if (type === "error") h.onerror?.({ error: x }); else { AppRec.now = null; h.onend?.(); } };
+let Rec = App ? AppRec : self.SpeechRecognition || self.webkitSpeechRecognition, hear = null, ask = null;
 window.claude?.use?.("sample").then(async x => { if (x && (await x.limits()).images) ask = x; else asks = x; if (x) asks = x; }).catch(() => {});
 let asks = null;                       // يفهم الكلام فقط، والأرقام دايمًا من أكلاتك
 function mic(en) {
@@ -818,11 +823,12 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
   jsmk: by("موقع JSMK الرسمي", "https://jismik.store", ". بدون الحليب والإضافات."), tryone: by("صفحة المنتج في City Hypermarket", "https://www.cityhyper.com/protein-energy-bars/", "، والسعرات من Lulu وطلبات. ما لقينا موقع رسمي، فقارنها بالملصق أول مرة."),
   kfm: by("موقع شركة المطاحن الكويتية", "https://www.kuwaitflourmills.com/Home/Products/ProductsDetail", ". الأصناف اللي الموقع ما كتب سعراتها، حسبناها من البروتين والكارب والدهون المكتوبة."), alalali: by("موقع العلالي الرسمي", "https://alalali.com/en/products-overview/", "."), kdd: by("متجر KDD الرسمي", "https://eshop.kddc.com/en/", "."), kdcow: by("متجر KDCow الرسمي", "https://order.kdcow.com", " وملصقات منتجاته."),
+  fdc: by("ملصق الشركة بقاعدة وزارة الزراعة الأمريكية", "https://fdc.nal.usda.gov", "، حسب الباركود."), mf: by("ملصقات موقع MF الرسمي", "https://mf-food.com.kw", "."), almarai: by("موقع المراعي الرسمي", "https://www.almarai.com/ar/brands", "."), lusine: by("موقع لوزين الرسمي (المراعي)", "https://www.almarai.com/ar/brands/lusine", "."), nada: by("موقع ندى الرسمي", "https://nada.com.sa/shop/", "."), puck: by("موقع Puck الرسمي", "https://www.puckarabia.com/en/products/", "، لكل 100 غ. الـ30 غ حصة شائعة لنوعه."),
   cantina: by("Nutrina، موزّعهم بالكويت", "https://shop.nutrinatrading.com/category/cantina-maria-products/", "، وحجم XL مطابق للملصق."),
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
-const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali cantina".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
+const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali cantina mf almarai lusine nada puck fdc".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
 const sure = f => f.v === 1 || TRUE_.has(f.src) && !f.odd, tick = f => sure(f) ? ` <i class="vok" role="img" aria-label="أرقام موثّقة" title="أرقام موثّقة">✓</i>` : "";
 const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
 const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
@@ -840,7 +846,7 @@ function dbShow() {                      // قسمين منفصلين: المو�
   const o = $("#dbres"), r = dbLast; if (!o) return; const twin = f => r.items.filter(x => x.n === f.n).length > 1;
   const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}${f.pk && twin(f) ? "، العبوة " + esc(f.pk) : ""}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>" + ODD[f.odd] : (f.src === "off" || f.bc) && !f.v ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`;
   const box = $("#menu"), menu = r.cats?.length > 1, at = new Map(r.L.map((f, i) => [f, i])), rows = L => L.map(f => row(f, at.get(f))).join("");
-  const local = menu ? r.local.filter(f => !Db.inMenu(f)) : r.local, all = r.foods[0]?.basic ? [...r.foods, ...local, ...r.items] : r.part ? [...local, ...r.foods, ...r.items] : [...r.items.filter(sure), ...local, ...r.items.filter(f => !sure(f)), ...r.foods], yes = all.filter(sure), no = all.filter(f => !sure(f));
+  const local = menu ? r.local.filter(f => !Db.inMenu(f)) : r.local, all = r.foods[0]?.basic ? [...r.foods, ...local, ...r.items] : r.part ? [...local, ...r.foods, ...r.items] : [...local, ...r.items.filter(sure), ...r.items.filter(f => !sure(f)), ...r.foods], yes = all.filter(sure), no = all.filter(f => !sure(f));
   if (menu && box) {                     // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
     const own = document.querySelectorAll("#res > .item").length, C = [...(own ? [["own", "عندك", own]] : []), ...r.cats]; if (!C.some(c => c[0] === r.cat)) r.cat = C[0][0];
     box.className = r.cat === "own" ? "" : "on"; box.innerHTML = `<div class="pick cats" role="group" aria-label="أقسام المنيو">${C.map(([k, t, n]) => `<button type="button" data-a="dbcat" data-s="${esc(k)}" aria-pressed="${k === r.cat}">${esc(t)} <small>${n}</small></button>`).join("")}</div>` + rows(sureUp(r.local.filter(f => Db.inMenu(f) && Db.sec(f) === r.cat)));
@@ -939,6 +945,10 @@ const act = {
   voice: d => { open_("voice", { m: +d.m }); if (Rec) mic(); }, mic: () => mic(), micen: () => mic(1),
   vtype: () => { quiet(); $("#mic")?.classList.remove("on"); $("#voice").hidden = false; $("#vt").focus(); },
   dbcat: d => { dbLast.cat = d.s; dbShow(); $(`#menu [data-s="${d.s}"]`)?.focus({ preventScroll: true }); },
+  toapp: () => {
+    if (!packed) return toast("لحظة، نجهّز بياناتك. اضغط مرة ثانية."); if (packed.length > 3e5) return toast("بياناتك كبيرة للنقل المباشر. نزّل نسخة، وافتحها من التطبيق: السجل والنسخ.");
+    location.href = `intent://import#Intent;scheme=su3rati;package=io.github.bohasan88.su3rati;S.data=${packed};S.browser_fallback_url=${encodeURIComponent(location.origin + location.pathname)};end`;
+  },
   dbdown: () => { const e = $("#dbno"); e.scrollIntoView({ block: "start" }); e.focus({ preventScroll: true }); },
   dbpick: d => { const f = dbLast.L[+d.n], a = S.dlg.a, { bc, src, odd, basic, ar, ...x } = f; open_("amount", { m: a.m, odd, f: bc ? x : { ...x, src }, ...(bc && { bc }) }); },
   keepdb: (d, b) => {                    // ينحفظ بمكانه المقترح، وتحته يختار البيت أو الجمعية أو أي مطعم
@@ -997,7 +1007,7 @@ const act = {
   water: d => putDay({ w: Math.max(0, day(S.date).w + +d.n) }),
   exporter: async () => { try { await navigator.clipboard.writeText("javascript:" + encodeURIComponent(`(${exportMine})()`)); toast("انسخ الزر. الصقه في خانة الرابط للعلامة."); } catch { toast("المتصفح منع النسخ"); } },
   backup: async () => {
-    if (web) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(docs)], { type: "application/json" })); a.download = `backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return toast("نزلت النسخة في التنزيلات"); }
+    if (App) return App.saveFile(`backup-${today()}.json`, JSON.stringify(docs)); if (web) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(docs)], { type: "application/json" })); a.download = `backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return toast("نزلت النسخة في التنزيلات"); }
     try { await navigator.clipboard.writeText(JSON.stringify(docs, null, 1)); toast("انسخت بياناتك. الصقها في ملف واحفظه."); } catch { toast("المتصفح منع النسخ"); } }
 };
 document.addEventListener("click", e => { if (e.target.id === "jump") { try { e.target.showPicker(); } catch {} return; } const b = e.target.closest("[data-a]"); if (b) act[b.dataset.a](b.dataset, b); else if (e.target === dlg) close_(); });
@@ -1176,7 +1186,10 @@ function collect(text, days, W) {       // يضيف محتوى ملف واحد �
   return n;
 }
 async function restore(file) {            // النسخة تحل محل الموجود، بعد ما نتأكد إنها نسخة من هالتطبيق
-  const out = $("#restOut"); let d; try { d = JSON.parse(await file.text()); } catch { d = null; }
+  restoreText(await file.text());
+}
+function restoreText(text) {
+  const out = $("#restOut") || { set textContent(t) { toast(t); } }; let d; try { d = JSON.parse(text); } catch { d = null; }
   const ks = d && typeof d === "object" && !Array.isArray(d) ? Object.keys(d) : [], ok = ks.length && ks.every(k => /^([adfr]-|(profile|names|mix|places|favs)$)/.test(k) && d[k] && typeof d[k] === "object");
   if (!ok) return out.textContent = "الملف مو نسخة من هذا التطبيق.";
   const n = Object.keys(d).filter(k => /^[fr]-/.test(k)).length; if (Object.keys(docs).length && !confirm(`النسخة فيها ${n} أكلة ووجبة. نستبدل البيانات الموجودة على هذا الجهاز؟`)) return;
@@ -1185,7 +1198,7 @@ async function restore(file) {            // النسخة تحل محل المو
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "bef93c741157"; let newer = false;
+const VER = "e848e3fc9c18"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
@@ -1211,6 +1224,31 @@ document.addEventListener("change", async e => {
   if (ok < ks.length) tell(`توقف النقل بعد ${ok} من ${ks.length} يوم. اختر الملف مرة ثانية ويكمل بدون تكرار.`);
 });
 
+/* ---------- تطبيق الأندرويد ---------- */
+let told = "", keepWait = 0, shade = {};
+const paint = (v, mode) => { const e = document.createElement("i"); e.style.cssText = `position:absolute;color-scheme:${mode};color:var(--${v})`; document.body.append(e); const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.fillStyle = getComputedStyle(e).color; x.fillRect(0, 0, 1, 1); e.remove(); return "#" + [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map(n => n.toString(16).padStart(2, "0")).join(""); };
+function tellApp() {                    // اليوم وبكرة، عشان الـwidget يتبدل لحاله بعد نص الليل
+  if (!App || !ready) return; const G = goal(), days = {};
+  if (shade.of !== (G.tone || "")) shade = { of: G.tone || "", v: Object.fromEntries(["light", "dark"].map(m => [m, Object.fromEntries(["bg", "card", "soft", "ink", "mute", "ac", "on", "p", "c", "f"].map(v => [v, paint(v, m)]))])) };
+  for (const d of [today(), shift(today(), 1)]) { const D = day(d), T = total(D.e); days[d] = { room: Math.round(roomOf(D)), k: Math.round(T.k), p: Math.round(T.p), c: Math.round(T.c), f: Math.round(T.f) }; }
+  const x = JSON.stringify({ base: Math.round(G.cal), p: Math.round(G.p), c: Math.round(G.c), f: Math.round(G.f), days, look: shade.v });
+  if (x !== told) { told = x; App.today(x); }
+  clearTimeout(keepWait); keepWait = setTimeout(keepNow, 1500);   // نسخة احتياط داخل التطبيق
+}
+const keepNow = () => { if (App && ready && Object.keys(docs).length) App.keep(JSON.stringify(docs)); };
+if (App) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepNow(); });
+const squash = async t => { const b = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unsquash = async s => new Response(new Blob([Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+let packed = null;                     // جاهزة قبل الضغطة، لأن Chrome يفتح التطبيق بالضغطة نفسها بس
+const getPacked = () => { if (web && !App) squash(JSON.stringify(docs)).then(s => packed = s).catch(() => {}); };
+async function fromApp() {             // أول تشغيل: بيانات منقولة من Chrome، أو النسخة اللي حفظها التطبيق
+  if (!App) return; const s = App.takeImport(); if (s) { try { restoreText(await unsquash(s)); } catch { toast("ما وصلت البيانات كاملة. جرّب تنقلها مرة ثانية."); } return; }
+  if (!Object.keys(docs).length) { const k = App.kept(); if (k) restoreText(k); }
+}
+window.su3ratiImport = fromApp; window.su3ratiGo = go => { if (dlg.open) close_(); act[go]?.({ m: nowMeal() }); };
+window.su3ratiBack = () => { if (dlg.open) { (dlg.querySelector("[data-a=close]") || { click: close_ }).click(); return true; } if (S.tab !== "day") { act.tab({ n: "day" }); return true; } return false; };
+const APK_READY = false;   // يصير true لما ينزل su3rati.apk في الموقع
+const appBox = () => !APK_READY || App || !/Android/i.test(navigator.userAgent) ? "" : `<section><h2>تطبيق الأندرويد والـwidget</h2><p class="mute" style="margin-block:4px 12px">نفس تطبيقك، ومعه widget لشاشة الجوال الرئيسية. بعد ما تثبته اضغط «انقل بياناتي».</p><div class="acts"><a class="pri" href="su3rati.apk" download>1. نزّل التطبيق</a><button class="sec" data-a="toapp">2. انقل بياناتي للتطبيق</button></div></section>`;
 /* ---------- التشغيل ---------- */
 new ResizeObserver(charts).observe($("#main"));
 const fields = () => Object.fromEntries([...document.querySelectorAll("#dlg input[id]:not([type=file]),#dlg textarea,#dlg select,#main input[id]:not([type=file]),#main select")].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]));
@@ -1222,7 +1260,7 @@ function shortcut() {
 const start = d => {
   if (d?.S) S = { ...S, ...d.S }; render(true); if (S.dlg) { open_(S.dlg.name, S.dlg.a); if (S.dlg.name === "scan") camera(); }
   const put = () => { for (const [i, v] of Object.entries(d?.v || {})) { const x = document.getElementById(i); if (x) x.type === "checkbox" ? x.checked = v : x.value = v; } if ($("#q")) results(); live(); };
-  put(); connect().then(() => { if (local) put(); shortcut(); });
+  put(); connect().then(async () => { if (local) put(); await fromApp(); shortcut(); });
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, v: fields() }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
