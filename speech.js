@@ -227,7 +227,39 @@ kinder=كندر
 snickers=سنكرز,سنيكرز
 oreo=اوريو
 doritos=دوريتوس
-pancakes=بانكيكس`;
+pancakes=بانكيكس
+prolife=برولايف,برو لايف,بروليف
+vinegar=فينيجر,فينجر,فينيقر,فينقر,فنيجر,فنيقر,فنجر,فينيغر/خل
+sweet=سويت
+sour=ساور
+chili=تشيلي,شيلي,تشلي
+hot=هوت
+zero=زيرو
+free=فري
+honey=هوني
+smooth=سموث
+original=اوريجينال,اورجينال,اوريجنال
+energy=انيرجي,انرجي
+drink=درنك
+quaker=كويكر
+heinz=هاينز,هاينزز
+lay's=ليز
+pringles=برينجلز,برنجلز,برينقلز
+twix=تويكس
+bounty=باونتي
+skittles=سكيتلز,سكتلز
+lotus=لوتس
+biscoff=بيسكوف,بسكوف
+galaxy=جالكسي,قالكسي,جلكسي
+greek=جريك,قريك/يوناني
+crackers=كراكرز
+puffs=بفس
+ranch=رانش
+jalapeno=هالابينو,هلابينو
+coconut=كوكونت/جوز الهند
+hazelnut=هيزلنت,هازلنت/بندق
+red bull=ريد بول,ردبول,ريدبول
+pistachio=بيستاشيو,بستاشيو/فستق`;
   const flat = s => String(s).replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة(?=$|\s)/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/چ/g, "تش").replace(/پ/g, "ب").replace(/ڤ/g, "ف").replace(/گ/g, "ق").replace(/[’`]/g, "'").toLowerCase();
   const said = new Map(), same = new Map(), pairs = [], add = (M, k, v) => { k = flat(k).replace(/\s+/g, " "); (M.get(k) || M.set(k, []).get(k)).push(v); };
   const WORDS = LEX.split("\n").map(l => { const [en, r] = l.split("="), [a, b = ""] = r.split("/"); a.split(",").filter(Boolean).forEach(x => add(said, x, en)); b.split(",").filter(Boolean).forEach(x => add(same, x, en)); return en; }), KNOWN = new Set(WORDS);
@@ -278,7 +310,7 @@ pancakes=بانكيكس`;
   let RAW = new Map();
   function cut(text) {                   // كلام ← كلمات مع الأرقام والوحدات
     RAW = new Map([...String(text).matchAll(/[\u0600-\u06FF]+/g)].map(m => [flat(m[0]), m[0]]));
-    text = flat(text).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/(\d),(?=\d{3})/g, "$1").replace(/(\d)([\p{L}])/gu, "$1 $2").replace(/[،,؛;\n]|(?<!\d)\.|\.(?!\d)/g, " | ");
+    text = flat(text).replace(/\b(a|one|two|three|four|five) hundred(?: (?:and )?(fifty|twenty))?\b/g, (m, a, b) => ({ a: 1, one: 1, two: 2, three: 3, four: 4, five: 5 })[a] * 100 + ({ fifty: 50, twenty: 20 }[b] || 0)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/(\d),(?=\d{3})/g, "$1").replace(/(\d)([\p{L}])/gu, "$1 $2").replace(/[،,؛;\n]|(?<!\d)\.|\.(?!\d)/g, " | ");
     for (const p of pairs) text = text.replace(new RegExp(`(^|\\s)(و?)${p}(?=$|\\s)`, "g"), (m, a, b) => a + b + p.replace(/ /g, "_"));
     return text.split(/\s+/).filter(Boolean).map(w => w.replace(/_/g, " ")).flatMap(w => { const z = w.replace(/^و/, ""), has = x => said.has(x) || same.has(x); if (!has(z) && /ين$/.test(z)) for (const b of [z.replace(/تين$/, "ه"), z.replace(/ين$/, "")]) if (b !== z && has(b)) return z === w ? ["2", b] : ["و", "2", b]; return [w]; }).map(w => ({ w, n: /^\d+(\.\d+)?$/.test(w) ? +w : NUMS[w] ?? (w.startsWith("و") ? NUMS[w.slice(1)] : undefined), stop: w === "|", link: LINK.has(w), skip: SKIP.has(w) || SKIP.has(w.replace(/^و/, "")) }));
   }
@@ -326,9 +358,14 @@ pancakes=بانكيكس`;
   function show(W) { return W.map(w => { for (const x of forms(w)) { const e = loan(x); if (e) return e; } return /^[a-z]/.test(w) ? cap(w) : starts(w) && known(w.slice(1)) ? (RAW.get(w) || w).slice(1) : RAW.get(w) || w; }).join(" "); }
   function fix(text) {                   // يكتب الإنجليزي إنجليزي والعربي عربي
     for (const p of pairs) if (said.has(p)) text = text.replace(new RegExp(`(^|\\s)(و?)${p}(?=$|\\s)`, "g"), (m, a, b) => a + (b ? "و " : "") + cap(said.get(p)[0]));
-    return text.replace(/[\u0600-\u06FF]+/g, raw => { if (/^[،؛٠-٩]+$/.test(raw)) return raw; const w = flat(raw); if (SKIP.has(w) || LINK.has(w)) return raw; const e = loan(w); if (e) return e; for (const p of ["وال", "ال", "و"]) if (w.startsWith(p) && w.length - p.length > 2) { const z = loan(w.slice(p.length)); if (z) return (p[0] === "و" ? "و " : "") + z; } return raw; });
+    return text.replace(/[\u0600-\u06FF]+/g, raw => { if (/^[،؛٠-٩]+$/.test(raw)) return raw; const w = flat(raw); if (SKIP.has(w) || LINK.has(w)) return raw; const e = loan(w); if (e) return e; for (const p of ["وال", "ال", "و"]) if (w.startsWith(p) && w.length - p.length > 2) { const z = loan(w.slice(p.length)); if (z) return (p[0] === "و" ? "و " : "") + z; } return raw; }).replace(/([A-Za-z'’]) (?:اند|آند) (?=[A-Za-z])/g, "$1 & ");
+  }
+  // كلمة إنجليزية انكتبت بالعربي ومو بالقاموس: تاخذ كتابتها من اسم المنتج اللي طلع لها
+  function spell(text, N) {
+    const T = [...new Set(N.flatMap(n => n.match(/[A-Za-z][A-Za-z'’]{2,}/g) || []))]; if (!T.length) return text;
+    return text.replace(/[\u0600-\u06FF]+/g, raw => { const w = flat(raw); if (/^(اند|آند)$/.test(raw)) return "&"; if (SKIP.has(w) || LINK.has(w) || NATIVE.has(w) || same.has(w) || w.length < 3) return raw; let b = null; for (const t of T) { const s = near(w, t.toLowerCase()); if (s > .8 && (!b || s > b.s)) b = { t, s }; } return b ? cap(b.t.toLowerCase()) : raw; });
   }
   const weigh = r => r.items.reduce((s, x) => s + (x.f ? 2 : x.opts.length ? 1 : x.k ? 1 : -1), 0) / Math.max(1, r.items.length);
   const english = w => { const f = flat(w); return [...(said.get(f) || []), ...(same.get(f) || []), ...(said.get(f + "ه") || [])]; };
-  return { parse, fix, english, near, best: (texts, foods, approx) => texts.map(t => parse(t, foods, approx)).reduce((a, b) => weigh(b) > weigh(a) + .01 ? b : a) };
+  return { parse, fix, spell, english, near, best: (texts, foods, approx) => texts.map(t => parse(t, foods, approx)).reduce((a, b) => weigh(b) > weigh(a) + .01 ? b : a) };
 })();
