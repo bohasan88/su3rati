@@ -156,7 +156,7 @@ function hero() {
   document.documentElement.dataset.tone = goal().tone || ""; const t = today(), main = S.tab === "day";
   $("#top").className = "top" + (main ? "" : " sub");
   $("#top").innerHTML = main ? `<div class="date"><b>${dayTitle(S.date)}</b>${svg("down")}<small>${longDay(S.date)}</small><input type="date" id="jump" value="${S.date}" aria-label="اختر تاريخ"></div>${S.date === t ? "" : `<button id="now" data-a="day" data-n="${t}">ارجع لليوم</button>`}<button class="me" data-a="tab" data-n="more" aria-label="المزيد">${svg("me")}</button>`
-    : S.tab === "progress" ? `<h1>${TABS.progress}</h1>` : `<button data-a="back" aria-label="رجوع">${svg("back")}</button><h1>${TABS[S.tab]}</h1><i></i>`;
+    : S.tab === "progress" ? `<h1>${TABS.progress}</h1>` : `<button data-a="back" aria-label="رجوع">${svg("back")}</button><h1>${S.tab === "foods" ? esc(Object.values(PLACES).join(" و")) : TABS[S.tab]}</h1><i></i>`;
   if (!main) { $("#hero").innerHTML = ""; return; }
   const was = $("#strip")?.scrollLeft, G = goal(), D = day(S.date), T = total(D.e), X = D.x.reduce((s, x) => s + x.k, 0), room = roomOf(D), run = streak();
   const rest = (n, u, a) => `<p class="rest${n < 0 ? " over" : ""}"><b>${r0(Math.abs(n))}${u}</b> ${n < 0 ? "زيادة" : a}</p>`;
@@ -167,31 +167,39 @@ function hero() {
   placeStrip(was);
 }
 const TONES = [["", "بنفسجي", "#a82a78", "#5a2bd6", "#a88bff"], ["gold", "أسود وذهبي", "#17130a", "#6b4f14", "#f0c35a"], ["navy", "كحلي ومرجاني", "#1b2c66", "#7a2f2c", "#ff9a7d"], ["green", "زمردي", "#0c5a43", "#5c4a12", "#4fdca4"], ["wine", "عنابي", "#6e1230", "#3a0c2a", "#ff8fa3"], ["lime", "أسود وليموني", "#12301f", "#3c4f0c", "#c6f24e"], ["silver", "فحمي وفضي", "#14171d", "#454d5d", "#d5dbe6"], ["blue", "أزرق", "#073a80", "#0b4590", "#5a9dff"], ["ocean", "بحري", "#0b6f8f", "#1a5fb8", "#4fd3f2"], ["rose", "وردي", "#b82460", "#7a2bb8", "#ff8db5"], ["apricot", "مشمشي", "#b04a12", "#a82a4a", "#ffa066"]];
-const PLACES = { home: "البيت", shop: "الجمعية", out: "المطاعم" }, placeOf = x => x.w in PLACES ? x.w : docs.places?.map?.[x.id] || ((x.id || "").startsWith("r-") ? "home" : "");   // w = مكان الأكلة
-const SEC = {
+const PLACE0 = { home: "البيت", shop: "الجمعية", out: "المطاعم" }, PLACES = Object.defineProperties({}, Object.fromEntries(Object.keys(PLACE0).map(k => [k, { enumerable: true, get: () => docs.places?.names?.[k] || PLACE0[k] }])));
+const placeOf = x => x.w in PLACES ? x.w : docs.places?.map?.[x.id] || ((x.id || "").startsWith("r-") ? "home" : "");   // w = مكان الأكلة
+const SEC0 = {
   home: { rice: "عيش", sand: "سندويشات وبرقر", wrap: "تورتيلا وراب", pizza: "بيتزا", egg: "بيض وريوق", grill: "لحم ودجاج" },
   shop: { dairy: "أجبان وألبان وبيض", meat: "لحوم ودجاج وسمك", bread: "مخبوزات", grain: "رز وحبوب", sauce: "معلبات وصوصات", snack: "سناكات وبروتين", fruit: "فواكه وخضار" } };
-const SECS = { ...SEC.home, ...SEC.shop }, secOpts = (w, on) => `<option value="">ما حددته</option>${Object.entries(SEC[w] || {}).map(([k, l]) => `<option value="${k}" ${k === on ? "selected" : ""}>${l}</option>`).join("")}`;
+let secs_ = null;                         // الأقسام بعد تعديله: places.secs[المكان][القسم] = اسمه الجديد، وفاضي يعني محذوف
+const secsNow = () => { const o = docs.places?.secs; if (!secs_ || secs_.of !== o) { const L = w => Object.fromEntries(Object.entries({ ...SEC0[w], ...o?.[w] }).filter(x => x[1])), home = L("home"), shop = L("shop"); secs_ = { of: o, home, shop, all: { ...home, ...shop } }; } return secs_; };
+const SEC = { get home() { return secsNow().home; }, get shop() { return secsNow().shop; } }, isSec = v => v in SEC0.home || v in SEC0.shop || /^sec-/.test(v);
+const outKey = n => "k" + [...n.toLowerCase()].map(c => c.codePointAt(0).toString(36)).join("_"), alias = n => n && docs.places?.as?.[outKey(n)] || n;   // مطعم غيّر اسمه: كل أصنافه تطلع بالاسم الجديد
+const secOpts = (w, on) => `<option value="">ما حددته</option>${Object.entries(SEC[w] || {}).map(([k, l]) => `<option value="${k}" ${k === on ? "selected" : ""}>${esc(l)}</option>`).join("")}`;
 const secOf = (x, w = placeOf(x)) => {   // قسم الجمعية، أو اسم المطعم من القوس اللي بآخر الاسم
-  const v = [x.s, docs.places?.sec?.[x.id]].find(v => v && (SEC[w] ? v in SEC[w] : !(v in SECS)));
-  return v || (w === "out" && x.n.match(/\(([^()]+)\)\s*$/)?.[1].trim()) || "";
+  const v = [x.s, docs.places?.sec?.[x.id]].find(v => v && (SEC[w] ? v in SEC[w] : !isSec(v)));
+  return w === "out" ? alias(v || x.n.match(/\(([^()]+)\)\s*$/)?.[1].trim() || "") : v || "";
 };
 const groupsOf = (L, w) => {             // [المفتاح، العنوان، الأكلات]، و PICK مثل Pick
   const G = new Map(); for (const x of L) { const v = secOf(x, w), k = v.toLowerCase(); if (!G.has(k)) G.set(k, { k, L: [], as: {} }); const g = G.get(k); g.L.push(x); g.as[v] = (g.as[v] || 0) + 1; }
-  const at = Object.keys(SECS), fixed = !!SEC[w], title = g => !g.k ? (w === "out" ? "بدون اسم مطعم" : "بدون قسم") : fixed ? SECS[g.k] : Object.entries(g.as).sort((a, b) => b[1] - a[1])[0][0];
+  const SECS = secsNow().all, at = Object.keys(SECS), fixed = !!SEC[w], title = g => !g.k ? (w === "out" ? "بدون اسم مطعم" : "بدون قسم") : fixed ? SECS[g.k] : Object.entries(g.as).sort((a, b) => b[1] - a[1])[0][0];
   return [...G.values()].map(g => [g.k, title(g), g.L]).sort((a, b) => !a[0] - !b[0] || (fixed ? at.indexOf(a[0]) - at.indexOf(b[0]) : a[1].localeCompare(b[1], "ar")));
 };
-const marks = () => Object.values(docs.places?.brands || {}).filter(Boolean);   // مطاعم وماركات أضافها بنفسه
+const marks = () => Object.values(docs.places?.brands || {}).filter(Boolean).map(alias);   // مطاعم وماركات أضافها بنفسه
 const outNames = () => [...new Map([...marks().map(n => [n.toLowerCase(), n]), ...groupsOf(mine("f-").filter(x => placeOf(x) === "out"), "out").filter(g => g[0]).map(g => [g[0], g[1]])]).values()].sort((a, b) => a.localeCompare(b, "ar"));
 const opened = new Set();
 const byPlace = (L, w, q, row, own) => {      // مقفلة لين تفتحها، والبحث يدوّر في الأماكن كلها ويطلع على طول
   L.sort((a, b) => a.n.localeCompare(b.n, "ar"));
-  if (q) return [w, ...Object.keys(PLACES).filter(k => k !== w), ""].filter((k, i, A) => A.indexOf(k) === i).map(k => [k, L.filter(x => placeOf(x) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<h3 class="where">${PLACES[k] || "بدون مكان"}</h3>` + l.map(row).join("")).join("");
+  if (q) return [w, ...Object.keys(PLACES).filter(k => k !== w), ""].filter((k, i, A) => A.indexOf(k) === i).map(k => [k, L.filter(x => placeOf(x) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<h3 class="where">${esc(PLACES[k] || "بدون مكان")}</h3>` + l.map(row).join("")).join("");
   L = L.filter(x => placeOf(x) === w); if (!(w in PLACES)) return L.map(row).join("");
-  const G = groupsOf(L, w); if (own && w === "out") { for (const n of marks()) if (!G.some(g => g[0] === n.toLowerCase())) G.push([n.toLowerCase(), n, []]); G.sort((a, b) => !a[0] - !b[0] || a[1].localeCompare(b[1], "ar")); }
-  return G.map(([k, t, l]) => `<details class="grp" data-g="${esc(w + ":" + k)}" ${opened.has(w + ":" + k) ? "open" : ""}><summary><b><bdi>${esc(t)}</bdi></b><span>${l.length}</span>${svg("down")}</summary>${l.map(row).join("")}${own && w === "out" && k ? `<div class="acts gadd"><button class="sec" data-a="newfood" data-w="out" data-r="${esc(t)}">أضف صنف إلى <bdi>${esc(t)}</bdi></button>${l.length ? "" : `<button class="txt" data-a="delbrand" data-n="${esc(k)}">احذف الاسم</button>`}</div>` : ""}</details>`).join("");
+  const G = groupsOf(L, w); if (w === "out") { if (own || S.ed) for (const n of marks()) if (!G.some(g => g[0] === n.toLowerCase())) G.push([n.toLowerCase(), n, []]); G.sort((a, b) => !a[0] - !b[0] || a[1].localeCompare(b[1], "ar")); }
+  else { const at = Object.keys(SEC[w]); for (const k of at) if ((S.ed || /^sec-/.test(k)) && !G.some(g => g[0] === k)) G.push([k, SEC[w][k], []]); G.sort((a, b) => !a[0] - !b[0] || at.indexOf(a[0]) - at.indexOf(b[0])); }
+  return G.map(([k, t, l]) => `<details class="grp" data-g="${esc(w + ":" + k)}" ${opened.has(w + ":" + k) ? "open" : ""}><summary><b><bdi>${esc(t)}</bdi></b><span>${l.length}</span>${S.ed && k ? `<button type="button" class="ren" data-a="edsec" data-w="${w}" data-k="${esc(k)}" data-t="${esc(t)}" aria-label="عدّل ${esc(t)}">${svg("pen")}</button>` : ""}${svg("down")}</summary>${l.map(row).join("")}${own && w === "out" && k ? `<div class="acts gadd"><button class="sec" data-a="newfood" data-w="out" data-r="${esc(t)}">أضف صنف إلى <bdi>${esc(t)}</bdi></button>${l.length ? "" : `<button class="txt" data-a="delbrand" data-n="${esc(k)}">احذف الاسم</button>`}</div>` : ""}</details>`).join("") + (S.ed ? `<button type="button" class="sec wide" data-a="edsec" data-w="${w}">${w === "out" ? "مطعم أو ماركة جديدة" : "قسم جديد"}</button>` : "");
 };
-const placeOpts = w => `${w ? "" : `<option value="">ما حددته</option>`}${Object.entries(PLACES).map(([k, l]) => `<option value="${k}" ${k === w ? "selected" : ""}>${l}</option>`).join("")}`;
+const placeOpts = w => `${w ? "" : `<option value="">ما حددته</option>`}${Object.entries(PLACES).map(([k, l]) => `<option value="${k}" ${k === w ? "selected" : ""}>${esc(l)}</option>`).join("")}`;
+const edBtn = () => `<button type="button" class="${S.ed ? "pri" : "sec"} edb" data-a="edmode" aria-pressed="${!!S.ed}">${S.ed ? "خلصت" : "تعديل"}</button>`;
+const edHead = (w, x = "") => `<div class="head hist"><h2>${esc(PLACES[w])}</h2>${S.ed ? `<button type="button" class="ren" data-a="edplace" data-w="${w}" aria-label="غيّر اسم ${esc(PLACES[w])}">${svg("pen")}</button>` : ""}${edBtn()}${S.ed ? "" : x}</div>`;
 const newBtn = (k, m, c) => `<button type="button" class="${c}" data-a="${k === "home" ? "newmeal" : "newfood"}" data-w="${k}" ${m == null ? "" : `data-m="${m}"`} ${k === "out" ? 'data-u="وجبة"' : ""}>${{ home: "وجبة جديدة", shop: "صنف جديد", out: "وجبة مطعم جديدة" }[k]}</button>`;
 const br = x => x.b ? `<bdi>${esc(x.b)}</bdi>، ` : "", hay = x => norm(x.n + " " + (x.b || ""));   // b = الشركة
 const foodRow = (f, a, extra = "") => `<button class="row" data-a="${a}" data-id="${esc(f.id)}" ${extra}><span>${esc(f.n)}<small>${br(f)}${esc(f.u)}</small></span><b>${r0(f.k)}</b></button>`;
@@ -261,7 +269,7 @@ ${docs.fast?.start ? `<section class="tint" style="--mc:var(--m0)"><div class="h
     const W = weights(), lost = W.length > 1 ? r1(W[0].kg - W.at(-1).kg) : 0, F = docs.fast, D = day(today());
     return `<div class="menu"><div class="who"><span>${svg("me")}</span><div><h2>حسابي</h2><p class="mute">${(n => n + (n > 2 && n < 11 ? " أيام متتالية" : " يوم متتالي"))(streak())}${lost ? `، ${lost > 0 ? "نزلت" : "زدت"} ${Math.abs(lost)} كغ` : ""}</p></div></div></div>
 <div class="menu">${line_("tab", "fasting", "clock", "الصيام المتقطع", F?.start ? "شغّال" : "")}${line_("tab", "sleep", "m2", "النوم", D.sl ? r1(D.sl) + " ساعة" : "")}${line_("tab", "sugar", "drop", "السكر", D.gl ? r0(D.gl) + " mg/dL" : "")}</div>
-<div class="menu">${line_("tab", "goals", "goals", "الأهداف", r0(goal().cal) + " سعرة")}${line_("tab", "week", "bars", "تقريري الأسبوعي")}${line_("tab", "nutri", "pie", "التغذية")}${line_("tab", "foods", "foods", "البيت والجمعية والمطاعم")}</div>
+<div class="menu">${line_("tab", "goals", "goals", "الأهداف", r0(goal().cal) + " سعرة")}${line_("tab", "week", "bars", "تقريري الأسبوعي")}${line_("tab", "nutri", "pie", "التغذية")}${line_("tab", "foods", "foods", esc(Object.values(PLACES).join(" و")))}</div>
 <div class="menu">${line_("tab", "look", "brush", "لون التطبيق")}${line_("tab", "data", "swap", "نقل السجل والنسخة الاحتياطية")}</div>`;
   },
   nutri() { return `<div class="tabs">${NUT.map(([k, l]) => `<button data-a="nut" data-n="${k}" aria-pressed="${S.nut === k}">${l}</button>`).join("")}</div>${nutBody()}`; },
@@ -290,8 +298,8 @@ ${docs.fast?.start ? `<section class="tint" style="--mc:var(--m0)"><div class="h
     const k = S.shelf || "home", P = past(-1), left = P.filter(x => !x.was).length, none = mine("f-").filter(x => !placeOf(x)).length;
     if (k === "old") return `<div class="find">${svg("find")}<input id="fs" type="search" placeholder="ابحث" aria-label="ابحث في السجل السابق" autocomplete="off"></div><div class="head hist"><h2>السجل السابق</h2><button class="sec" data-a="shelf" data-n="home">ارجع للقوائم</button></div><p class="mute">سمّيت ${P.length - left} من ${P.length}. الاسم يسري على سجلك كله.</p>${left ? `<button class="pri wide" data-a="naming">سمِّ وجباتك</button>` : ""}<div id="fres">${shelf_("")}</div>`;
     return `<div class="find">${svg("find")}<input id="fs" type="search" placeholder="ابحث" aria-label="ابحث في قوائمك" autocomplete="off"></div>
-<div class="tabs shelf ${none ? "four" : ""}">${[...Object.entries(PLACES), ...(none ? [["none", `بدون مكان (${none})`]] : [])].map(([n, l]) => `<button data-a="shelf" data-n="${n}" aria-pressed="${k === n}">${l}</button>`).join("")}</div>
-<div id="fres">${shelf_("")}</div>${P.length ? `<button class="txt mid" data-a="shelf" data-n="old">السجل السابق</button>` : ""}${k in PLACES ? `<div class="foot">${newBtn(k, null, "pri")}${k === "out" ? `<button class="sec" data-a="brand">ماركة أو مطعم جديد</button>` : ""}</div>` : ""}`;
+<div class="tabs shelf ${none ? "four" : ""}">${[...Object.entries(PLACES), ...(none ? [["none", `بدون مكان (${none})`]] : [])].map(([n, l]) => `<button data-a="shelf" data-n="${n}" aria-pressed="${k === n}">${esc(l)}</button>`).join("")}</div>
+${k in PLACES ? edHead(k) : ""}<div id="fres">${shelf_("")}</div>${P.length ? `<button class="txt mid" data-a="shelf" data-n="old">السجل السابق</button>` : ""}${k in PLACES && !S.ed ? `<div class="foot">${newBtn(k, null, "pri")}${k === "out" ? `<button class="sec" data-a="brand">ماركة أو مطعم جديد</button>` : ""}</div>` : ""}`;
   },
   data() { return `<div class="cols solo"><section><h2>انقل سجلك السابق</h2><p class="mute" style="margin-block:4px 12px">اختر ملف ZIP اللي وصلك من تصدير تطبيقك السابق، أو ملفات CSV اللي داخله: التغذية والتمارين والقياسات. تنحفظ كل وجبة على تاريخها. ملف التصدير فيه مجموع كل وجبة فقط، بدون أصنافها ولا أكلاتك الخاصة.</p><input type="file" id="csv" multiple accept=".csv,.zip,text/csv,application/zip" aria-label="ملفات السجل"><label style="margin-top:10px">وحدة الوزن في الملف<select id="unitw"><option value="1">كيلوغرام</option><option value="0.45359237">رطل</option></select></label><p id="csvOut" role="status"></p><div class="acts" id="csvGo"></div></section>
 <section><h2>زر تصدير أكلاتك بأسمائها</h2><p class="mute" style="margin-block:4px 12px">انسخ الزر واحفظه كعلامة في المتصفح، وشغّله وأنت في myfitnesspal.com. يقرأ أكلاتك ووجباتك ووصفاتك ويومياتك وينزلها في ملف واحد.</p><button class="pri" data-a="exporter">انسخ الزر</button></section>
@@ -348,7 +356,7 @@ function shelf_(q) {                   // قوائم البيت والجمعية
   const k = S.shelf || "home", hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
   if (k === "old") return past(-1).sort((a, b) => b.times - a.times).filter(hit).slice(0, 40).map(x => `<button class="row" data-a="name" data-sig="${esc(sig(x))}"><span>${esc(label(x))}<small>${esc(x.u)}</small></span><b>${r0(x.k)}</b></button>`).join("") || `<p class="mute">ما لقينا شي.</p>`;
   const L = [...mine("r-").map(x => ({ ...foodOf(x.id), id: x.id, w: x.w })), ...mine("f-")].filter(hit);
-  return byPlace(L, k === "none" ? "" : k, q, x => `<div class="item"><button data-a="open" data-id="${esc(x.id)}"><b>${esc(x.n)}${tick(x)}</b><small>${br(x)}${r0(x.k)} سعرة، ${esc(unit(x))}</small></button><label class="move" title="انقلها">${svg("swap")}<select data-mv="${esc(x.id)}" aria-label="انقل ${esc(x.n)}">${placeOpts(placeOf(x))}</select></label><button class="put" data-a="${x.id.startsWith("r-") ? "delmeal" : "editfood"}" data-id="${esc(x.id)}" aria-label="${x.id.startsWith("r-") ? "احذف" : "عدّل"} ${esc(x.n)}">${svg(x.id.startsWith("r-") ? "x" : "pen")}</button></div>`, 1) || `<p class="mute">${q ? "ما لقينا شي." : "ما فيه شي للحين."}</p>`;
+  return byPlace(L, k === "none" ? "" : k, q, x => `<div class="item"><button data-a="${S.ed ? "mend" : "open"}" data-k="pick" data-id="${esc(x.id)}"><b>${esc(x.n)}${tick(x)}</b><small>${br(x)}${r0(x.k)} سعرة، ${esc(unit(x))}</small></button>${S.ed ? "" : `<label class="move" title="انقلها">${svg("swap")}<select data-mv="${esc(x.id)}" aria-label="انقل ${esc(x.n)}">${placeOpts(placeOf(x))}</select></label>`}<button class="put" data-a="mend" data-k="pick" data-id="${esc(x.id)}" aria-label="عدّل ${esc(x.n)}">${svg("pen")}</button></div>`, 1) || `<p class="mute">${q ? "ما لقينا شي." : "ما فيه شي للحين."}</p>`;
 }
 function past(m) {                    // وجبات منقولة بدون تكرار، ووجبات نفس الوقت أول
   const seen = new Map();
@@ -491,16 +499,25 @@ function setServ(n) {                   // نحط n حصة: بالحصة إذا 
   const G = sizeNow(), own = !G || G === +$("#sz").dataset.g; setUn(own ? "s" : "g"); const b = qtyBox(); b.i.value = G && (b.g || !own) ? r1(n * G) : n; if ($("#pq")) scalePart(); live();
 }
 const lookQ = a => { const x = $("#lq"); if (!x) return a.q; const v = num(x.value); return $("#lu")?.value === "g" ? v / a.g : v; };
-const holdLook = () => { const a = S.dlg.a; a.q = lookQ(a) || a.q; if ($("#lu")) a.un = $("#lu").value; a.m = +$("#meal").value; if ($("#ln")) { a.n = $("#ln").value.trim(); a.s = $("#lsec").value; } return a; };   // قبل ما نفتح مكوّن
+const holdLook = () => { const a = S.dlg.a; a.q = lookQ(a) || a.q; if ($("#lu")) a.un = $("#lu").value; a.m = +$("#meal").value; if ($("#ln")) { a.n = $("#ln").value.trim(); a.s = $("#lsec")?.value.trim() || ""; if ($("#lw")) a.w = $("#lw").value; } return a; };   // قبل ما نفتح مكوّن
 const penBtn = `<button type="button" class="ren" data-a="rename" aria-label="غيّر الاسم">${svg("pen")}</button>`;
 const lookBar = (t, act_, form) => `<div class="bar2"><button data-a="${act_}" type="button" aria-label="رجوع">${svg("back")}</button><h2>${t}</h2>${form ? `<button class="okb" form="${form}" aria-label="احفظ">${svg("ok")}</button>` : "<i></i>"}</div>`;
+const partRows = a => a.items.map((x, i) => `<button type="button" class="part" data-a="part" data-n="${i}"><span><b>${esc(x.self && a.dish ? "الوجبة كاملة" : x.n)}</b><small>${x.self && a.dish ? "أصنافها مو مسجلة عندي" : `<span class="amt">${esc(amount_(x).replace(MARK, ""))}</span>`}</small><small>${MAC.some(k => x[k] == null) ? "الماكروز ناقصة، اضغط واكتبها" : MAC.map(k => `<i style="color:var(--${k}t)">${NAMES[k]} ${r1(x[k] * x.q)}</i>`).join(" ")}</small></span><b>${r0(x.k * x.q)}</b>${svg("next")}</button>`).join("");
+const mendPage = a => lookBar("عدّل الوجبة", "leave", "look") + `<form id="look">${inp("ln", "الاسم", a.n, 'required maxlength="80"')}<div class="form" style="margin-top:12px"><label>المكان<select id="lw">${placeOpts(a.w)}</select></label>${SEC[a.w] ? `<label>القسم<select id="lsec">${secOpts(a.w, a.s)}</select></label>` : a.w === "out" ? `<label>المطعم أو الماركة<input id="lsec" list="lrests" value="${esc(a.s)}" maxlength="40" autocomplete="off"></label><datalist id="lrests">${outNames().map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""}</div>
+<div class="lines" hidden>${mealSel(a.m)}${inp("lq", "", 1)}</div><div id="lsum">${lookSum(a)}</div><div class="head hist"><h2>مكونات الوجبة</h2><button type="button" class="sec" data-a="partnew">أضف صنف</button></div><div class="parts">${partRows(a)}</div>
+<p class="mute" style="margin-top:12px">التعديل للمرات الجاية. الأيام اللي سجلتها قبل تبقى أرقامها مثل ما هي.</p><div class="foot"><button class="pri">احفظ التعديل</button><button type="button" class="sec" data-a="delfood" data-id="${esc(a.src)}">احذف الوجبة</button></div></form>`;
 const sheets = {
+  label(a) {                           // اسم مكان أو قسم أو مطعم
+    const v = a.place ? PLACES[a.place] : a.t, out = a.w === "out";
+    return lookBar(a.place ? "غيّر الاسم" : a.k ? (out ? "اسم المطعم أو الماركة" : "اسم القسم") : out ? "مطعم أو ماركة جديدة" : "قسم جديد", "goback", "label") + `<form id="label"><label class="big1">الاسم<input id="lb" value="${esc(v)}" required maxlength="40" autocomplete="off"></label>${a.k && !a.place ? `<p class="mute" style="margin-top:8px">${out ? "يتغير على كل أصنافه. أسماء الأصناف نفسها ما تتغير." : "الأصناف اللي داخله تبقى مثل ما هي."}</p>` : ""}<p id="lberr" role="alert"></p><div class="foot"><button class="pri">احفظ</button>${a.k && !out ? `<button type="button" class="sec" data-a="delsec">احذف القسم</button>` : ""}</div></form>`;
+  },
   look(a) {
+    if (a.fix) return mendPage(a);
     const own = !a.dish && !parts_(a), gr = a.un ? a.un === "g" && !!a.g : inG(a.u, a.g, a.q), low = a.dish && parts_(a), box = a.fresh ? "" : gramBox({ n: a.n, u: a.u, g: a.g, ...(own ? baseOf(a.items[0]) : sums(a)), u: a.u, g: a.g, alt: a.alt, pk: a.pk }, a.dish, 0, ownFood(a) && a.src);
     return lookBar(a.id ? "تعديل" : a.fresh ? "وجبة جديدة" : a.dish ? "أضف وجبة" : "أضف أكلة", "leave", "look") + `<form id="look">${a.fresh ? inp("ln", "اسم الوجبة", a.n, 'maxlength="80"') + `<label class="big1">القسم<select id="lsec">${secOpts("home", a.s)}</select></label>` : `<div class="ttl"><h2>${esc(a.n)}</h2>${a.imp && !a.src ? `<button type="button" class="sec" data-a="name" data-sig="${esc(a.sig)}">${a.was ? "غيّر الاسم" : "سمّها"}</button>` : penBtn}</div>`}
 <div class="lines">${mealSel(a.m)}${inp("lq", a.dish && !a.g ? "عدد الحصص" : "الكمية", gr ? r1(a.q * a.g) : r3(a.q))}${unitSel("lu", fit(a, "s").u, a.g, gr)}${a.fresh ? "" : servRow(own ? { ...lookBase(a), n: a.n } : { u: a.u, g: a.g })}</div>${loneBox(a)}${low ? "" : box}<div id="lsum">${lookSum(a)}</div>
 <div class="head hist"><h2>${own ? "القيم" : "مكونات الوجبة"}</h2>${own ? "" : `<button type="button" class="sec" data-a="partnew">أضف صنف</button>`}</div>
-${a.like ? `<p class="mute" style="margin-bottom:8px">عرفنا مكوناتها من وجبتك «${esc(a.like)}» لأن الأرقام متطابقة. اضغط أي مكوّن وغيّر وزنه.</p>` : ""}<div class="parts">${a.items.map((x, i) => `<button type="button" class="part" data-a="part" data-n="${i}"><span><b>${esc(x.self && a.dish ? "الوجبة كاملة" : x.n)}</b><small>${x.self && a.dish ? "أصنافها مو مسجلة عندي" : `<span class="amt">${esc(amount_(x).replace(MARK, ""))}</span>`}</small><small>${MAC.some(k => x[k] == null) ? "الماكروز ناقصة، اضغط واكتبها" : MAC.map(k => `<i style="color:var(--${k}t)">${NAMES[k]} ${r1(x[k] * x.q)}</i>`).join(" ")}</small></span><b>${r0(x.k * x.q)}</b>${svg("next")}</button>`).join("") || `<p class="mute">اضغط «أضف صنف» وابدأ بأول مكوّن، مثل العيش وبعده الدجاج.</p>`}</div>${low ? `${box}<div id="laim">${aims_(a)}</div>` : ""}
+${a.like ? `<p class="mute" style="margin-bottom:8px">عرفنا مكوناتها من وجبتك «${esc(a.like)}» لأن الأرقام متطابقة. اضغط أي مكوّن وغيّر وزنه.</p>` : ""}<div class="parts">${partRows(a) || `<p class="mute">اضغط «أضف صنف» وابدأ بأول مكوّن، مثل العيش وبعده الدجاج.</p>`}</div>${low ? `${box}<div id="laim">${aims_(a)}</div>` : ""}
 ${a.aim ? `<p class="mute" style="margin-top:12px">مجموع الأصناف ${r0(sums(a).k)} من ${r0(a.aim)} سعرة.</p>` : ""}${a.dish && a.items.length === 1 && a.items[0].self ? `<button type="button" class="sec wide" data-a="split">قسّمها لأصنافها</button>` : ""}
 ${a.fresh ? "" : a.dirty || !a.src ? `<label class="chk"><input type="checkbox" id="lsv" ${a.keep ? "checked" : ""}>${a.src ? "احفظ التعديل للمرات الجاية" : "احفظها للمرات الجاية"}</label>` : ""}
 <div class="foot"><button class="pri">${a.id ? "احفظ التعديل" : a.fresh ? "احفظها وأضفها للسجل" : "أضف للسجل"}</button>${a.fresh ? `<button type="button" class="sec" data-a="keepmeal">احفظها فقط</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
@@ -521,7 +538,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
     const tile = (act, ic, l, c) => `<button style="--mc:var(--m${c})" type="button" data-a="${act}" data-m="${a.m}">${svg(ic)}${l}</button>`;
     return `<div class="bar2"><button data-a="close" type="button" aria-label="رجوع">${svg("back")}</button><select id="am" aria-label="الوجبة">${ORDER.map(i => `<option value="${i}" ${i === a.m ? "selected" : ""}>${MEALS[i]}</option>`).join("")}</select><i></i></div>
 <div class="find">${svg("find")}<input id="q" type="search" placeholder="أكلة أو منتج أو ماركة" aria-label="ابحث عن أكلة" autocomplete="off"></div>
-<div class="tabs four">${[["all", "الكل"], ...Object.entries(PLACES)].map(([k, l]) => `<button type="button" data-a="kind" data-n="${k}" aria-pressed="${(a.kind || "all") === k}">${l}</button>`).join("")}</div>
+<div class="tabs four">${[["all", "الكل"], ...Object.entries(PLACES)].map(([k, l]) => `<button type="button" data-a="kind" data-n="${k}" aria-pressed="${(a.kind || "all") === k}">${esc(l)}</button>`).join("")}</div>
 <div class="tiles">${tile("scan", "code", "باركود", 4)}${tile("voice", "mic", "بالصوت", 5)}${web ? "" : `<label class="tile" style="--mc:var(--m0)">${svg("snap")}صوّر وجبتك<input type="file" id="plate" accept="image/*" capture="environment"></label>`}${tile("quick", "fire", "سعرات خاصة", 1)}</div>
 <div id="res"></div>`;
   },
@@ -532,7 +549,7 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   food(a) {
     const f = a.f || {}, q = a.quick, own = mine("f-").filter(x => !x.bc);
     if (q) return top_("سعرات خاصة") + `<form id="food"><div class="form">${inp("fk", "سعرات", f.k ?? "", 'inputmode="decimal" required')}${mealSel(a.m)}${inp("fn", "الاسم (اختياري)", f.n || "", 'maxlength="80"')}${inp("fp", "بروتين (غ)")}${inp("fc", "كارب (غ)")}${inp("ff", "دهون (غ)")}</div><label class="chk"><input type="checkbox" id="fsv">احفظها للمرات الجاية</label><p id="ferr" role="alert"></p><div class="acts"><button class="pri">أضف</button></div></form>`;
-    return top_(a.bc && !a.f ? "منتج جديد" : a.f ? "عدّل الأكلة" : "أكلة جديدة") + (a.bc && !a.f ? `<p class="mute">${a.off ? "تعذّر فتح قاعدة المنتجات." : "المنتج مو موجود في القاعدة."} باركوده <span dir="ltr">${esc(a.bc)}</span>. عبّه مرة وحدة من ملصق العلبة، والمرة الجاية يطلع على طول.</p>` : "") +
+    return (a.back ? lookBar("عدّل الأكلة", "goback", "food") : top_(a.bc && !a.f ? "منتج جديد" : a.f ? "عدّل الأكلة" : "أكلة جديدة")) + (a.bc && !a.f ? `<p class="mute">${a.off ? "تعذّر فتح قاعدة المنتجات." : "المنتج مو موجود في القاعدة."} باركوده <span dir="ltr">${esc(a.bc)}</span>. عبّه مرة وحدة من ملصق العلبة، والمرة الجاية يطلع على طول.</p>` : "") +
 `${ask || web ? `<label class="file sec">صوّر ملصق القيم الغذائية<input type="file" id="lab" accept="image/*"></label>` : ""}<p id="labOut" role="status"></p><div id="labPic"></div><form id="food"><div class="form">${inp("fn", "الاسم", f.n || "", 'required maxlength="80"')}${inp("fu", "الحصة", f.u || "حصة", 'maxlength="60"')}${inp("fg", "وزن الحصة (غ، اختياري)", f.g || "")}${inp("fk", "سعرات", f.k ?? "")}${inp("fp", "بروتين (غ)", f.p ?? "")}${inp("fc", "كارب (غ)", f.c ?? "")}${inp("ff", "دهون (غ)", f.f ?? "")}<label>المكان<select id="fw">${placeOpts(f.id ? placeOf(f) : a.w || "shop")}</select></label>${(w => `<label id="fsecl" ${SEC[w] ? "" : "hidden"}>القسم<select id="fsec">${secOpts(w, f.n && SEC[w] ? secOf(f, w) : "")}</select></label><label id="frestl" ${w === "out" ? "" : "hidden"}>المطعم أو الماركة<input id="frest" list="rests" value="${esc(a.r || (f.n && w === "out" ? secOf(f, "out") : ""))}" maxlength="40" autocomplete="off"></label><datalist id="rests">${outNames().map(n => `<option value="${esc(n)}">`).join("")}</datalist>`)(f.id ? placeOf(f) : a.w || "shop")}</div><p id="ferr" role="alert"></p><div class="acts"><button class="pri">${a.m != null ? "التالي" : "احفظ"}</button>${f.id ? `<button type="button" class="sec" data-a="delfood" data-id="${esc(f.id)}">احذف</button>` : ""}</div></form>` +
 (a.bc && !a.f && own.length ? `<h3 style="margin-top:22px">أو اربطه بأكلة عندك</h3><div class="form" style="align-items:end"><label>الأكلة<select id="lk">${own.map(x => `<option value="${esc(x.id)}">${esc(x.n)}</option>`).join("")}</select></label><button type="button" class="sec" data-a="link">اربطه</button></div>` : "");
   },
@@ -744,7 +761,7 @@ document.addEventListener("change", async e => {
   x.value = "";
 });
 const park = () => document.body.append($("#toast"));
-function open_(name, a = {}) { quiet(); park(); S.dlg = { name, a }; dlg.className = name === "scan" ? "full" : ["add", "look", "part", "parts", "rename"].includes(name) ? "page" : ""; dlg.innerHTML = sheets[name](a); if (!dlg.open) dlg.showModal(); if (dlg.className === "page") dlg.scrollTop = 0; if (name === "add") results(); if (name === "parts") partResults(); live();
+function open_(name, a = {}) { quiet(); park(); S.dlg = { name, a }; dlg.className = name === "scan" ? "full" : ["add", "look", "part", "parts", "rename", "label"].includes(name) ? "page" : ""; dlg.innerHTML = sheets[name](a); if (!dlg.open) dlg.showModal(); if (dlg.className === "page") dlg.scrollTop = 0; if (name === "add") results(); if (name === "parts") partResults(); live();
   if (name === "look" && ownFood(a) && a.items[0] && !a.alt && !a.asked) { a.asked = 1; moreServ({ ...lookBase(a), n: a.n, pk: a.pk, bc: docs[a.src]?.bc }).then(n => { if (!n) return; if (docs[a.src] && !docs[a.src].alt && !docs[a.src].items && docs[a.src].g === 100) save(a.src, n); if (S.dlg?.a === a && !a.alt && !a.size && $("#lq")) { holdLook(); if (n.u) a.u = n.u; if (n.alt) a.alt = n.alt; a.pk = n.pk; open_("look", a); } }); } }
 function close_() { quiet(); park(); S.dlg = null; if (dlg.open) dlg.close(); }
 dlg.addEventListener("close", () => { if (!dlg.open) { quiet(); park(); S.dlg = null; dlg.innerHTML = ""; } });
@@ -770,15 +787,15 @@ function favList(m) {
 }
 const favHtml = m => { favs = favList(m); return `<div class="head hist"><h2>المفضلة</h2></div>` + (favs.length ? `<div class="favs">${favs.map((f, i) => item({ ...f, id: String(i) }, "fav", "peek")).join("")}</div>` : `<p class="mute">اضغط النجمة جنب أي أكلة وتثبت هنا.</p>`); };
 const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "again") { const [d, x] = id.split("/"); const e = day(d).e.find(e => e.id === x); return e && renew(e); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
-const item = (f, a, tap = a) => `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
+const item = (f, a, tap = a) => S.ed ? `<div class="item"><button type="button" data-a="mend" data-k="${a}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة</small></button><button type="button" class="put" data-a="mend" data-k="${a}" data-id="${esc(f.id)}" aria-label="عدّل ${esc(f.n)}">${svg("pen")}</button></div>` : `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
 function results() {
   const key = x => norm(x.n) + r0(x.k), a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
   const saved = mine("r-").filter(hit).map(x => item({ ...x, u: x.items.length + " أصناف", k: total(x.items).k }, "putmeal")).join(""), F = mine("f-").filter(hit), list = L => L.map(x => item(x, "pick")).join("");
   const head = (t, x = "") => `<div class="head hist"><h2>${t}</h2>${x}</div>`, none = t => `<p class="mute">${t}</p>`; let h;
-  if (kind in PLACES) h = head(PLACES[kind], newBtn(kind, a.m, "sec")) + (byPlace([...mine("r-").map(x => ({ ...x, u: x.items.length + " أصناف", k: total(x.items).k })), ...F].filter(hit), kind, q, x => item(x, x.id.startsWith("r-") ? "putmeal" : "pick")) || none(q ? "ما لقينا شي بهذا الاسم." : "ما فيه شي للحين."));
+  if (kind in PLACES) h = edHead(kind, newBtn(kind, a.m, "sec")) + (byPlace([...mine("r-").map(x => ({ ...x, u: x.items.length + " أصناف", k: total(x.items).k })), ...F].filter(hit), kind, q, x => item(x, x.id.startsWith("r-") ? "putmeal" : "pick")) || none(q ? "ما لقينا شي بهذا الاسم." : "ما فيه شي للحين."));
   else {
     const near = q ? mine("f-").filter(x => !x.items && !/^وجبة/.test(x.u) && (sameFood(x.n, q) || !hit(x) && toks(q).every(w => toks(x.n).some(y => alike(w, y))))).slice(0, 3) : [], H = history_().filter(x => hit(x) && !near.some(y => key(y) === key(x))), had = new Set([...H, ...near].map(key)), fresh = x => !had.has(key(x));
-    h = q ? `<div style="height:18px"></div>${near.length ? list(near) : ""}<div id="menu"></div>` : favHtml(a.m) + head("السجل", `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
+    h = q ? `<div style="height:18px"></div>${near.length ? list(near) : ""}<div id="menu"></div>` : favHtml(a.m) + head("السجل", edBtn() + `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
     if (q || !H.length) h += saved + list(F.filter(fresh));
     if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) h += head("قيم تقريبية") + list(B); }
   }
@@ -798,7 +815,7 @@ const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida 
 const sure = f => f.v === 1 || TRUE_.has(f.src) && !f.odd, tick = f => sure(f) ? ` <i class="vok" role="img" aria-label="أرقام موثّقة" title="أرقام موثّقة">✓</i>` : "";
 const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
 const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
-const inPlace = x => { const w = placeOf(x), s = w && secOf(x, w); return `«${PLACES[w] || "بدون مكان"}»${s ? "، " + (SECS[s] || s) : ""}`; };
+const inPlace = x => { const w = placeOf(x), s = w && secOf(x, w); return `«${PLACES[w] || "بدون مكان"}»${s ? "، " + (secsNow().all[s] || s) : ""}`; };
 const keepBtn = (f, i, c) => (f.src || f.bc) && !f.id ? `<button type="button" class="${c}" data-a="keepdb" data-n="${i}" aria-pressed="${!!kept(f)}" aria-label="احفظ ${esc(f.n)} في قائمتي">${kept(f) ? "محفوظة" : c === "txt" ? "احفظ" : `احفظها في ${esc(Db.house(f.src) && !Db.shop(f.src) ? Db.house(f.src) : PLACES[keepTo(f).w])}`}</button>` : "";
 const keepAt = x => { const w = placeOf(x), s = secOf(x, w); return `<label>المكان<select data-kp="w">${placeOpts(w)}</select></label>` + (SEC[w] ? `<label>القسم<select data-kp="s">${secOpts(w, s)}</select></label>` : w ? `<label>المطعم أو الماركة<input data-kp="s" list="krests" value="${esc(s)}" maxlength="40" autocomplete="off"></label><datalist id="krests">${outNames().map(n => `<option value="${esc(n)}">`).join("")}</datalist>` : ""); };
 let dbWait = 0, dbLast = null;           // نتائج القاعدة العامة تحت أكلاته
@@ -855,6 +872,10 @@ function putMany(items, m, msg) {
 }
 
 /* ---------- الأوامر ---------- */
+// نعدّل ونرجع لنفس المكان اللي كان فيه
+const backTo = () => S.dlg?.name === "add" ? { a: { ...S.dlg.a }, q: $("#q").value, y: dlg.scrollTop } : null;
+const goBack = a => { const b = a?.back; if (!b) return close_(); open_("add", b.a); if (b.q) { $("#q").value = b.q; results(); } dlg.scrollTop = b.y; };
+const fresh_ = () => { if (S.dlg?.name === "add") { const y = dlg.scrollTop; results(); dlg.scrollTop = y; } };
 let skipped = new Set();
 const unnamed = () => past(-1).filter(x => !x.was && !skipped.has(sig(x)));
 const nextName = () => { const x = unnamed()[0]; if (x) { open_("name", { x, next: 1 }); $("#nn").focus(); } else { close_(); toast("خلصت كل الوجبات"); } };
@@ -862,15 +883,15 @@ const act = {
   name: d => { const x = past(-1).find(x => sig(x) === d.sig); if (x) { open_("name", { x }); $("#nn").focus(); } },
   naming: () => { skipped = new Set(); nextName(); }, skip: () => { skipped.add(sig(S.dlg.a.x)); nextName(); },
   day: d => { S.tab = "day"; S.trail = []; S.date = d.n; close_(); render(true); scrollTo(0, 0); },
-  tab: d => { S.trail = ["day", "progress"].includes(d.n) ? [] : [...S.trail, S.tab]; S.tab = d.n; render(true); scrollTo(0, 0); }, go: d => { S.date = shift(S.date, +d.n); render(); }, span: d => { S.span = +d.n; render(); }, close: close_,
-  add: (d, b) => open_("add", { m: b?.closest("#nav") ? nowMeal() : +d.m }), /* زر الشريط: وجبة الوقت الحالي */ pick: d => look(fetch_("pick", d.id), S.dlg.a.m), peek: d => look(fetch_("fav", d.id), S.dlg.a.m),
+  tab: d => { S.ed = 0; S.trail = ["day", "progress"].includes(d.n) ? [] : [...S.trail, S.tab]; S.tab = d.n; render(true); scrollTo(0, 0); }, go: d => { S.date = shift(S.date, +d.n); render(); }, span: d => { S.span = +d.n; render(); }, close: close_,
+  add: (d, b) => { S.ed = 0; open_("add", { m: b?.closest("#nav") ? nowMeal() : +d.m }); }, /* زر الشريط: وجبة الوقت الحالي */ pick: d => look(fetch_("pick", d.id), S.dlg.a.m), peek: d => look(fetch_("fav", d.id), S.dlg.a.m),
   again: d => look(fetch_("again", d.id), S.dlg.a.m),
   edit: d => { const e = day(S.date).e.find(x => x.id === d.id); if (e) look(e, e.m, d.id); },
   split: () => { const l = holdLook(); l.aim = sums(l).k; l.items = []; l.rest = null; l.dirty = l.keep = 1; l.nu = null; open_("look", l); },
   newmeal: d => { open_("look", { w: "home", m: d.m != null ? +d.m : nowMeal(), id: "", src: "", n: "", u: "وجبة", g: 0, q: 1, dish: true, items: [], rest: null, fresh: 1, day: 1, dirty: 1 }); $("#ln").focus(); },
   keepmeal: () => forms.look(true), flip: () => { S.eaten = !S.eaten; render(); },
   prog: d => { S.prog = d.n; if (d.n !== "all") S.nut = d.n; if (S.tab !== "progress") { S.tab = "progress"; S.trail = []; } render(true); scrollTo(0, 0); }, nut: d => { S.nut = d.n; render(); }, net: d => { S.net = d.n === "1"; render(); }, turn: d => { S.nd = shift(S.nd || today(), +d.n * VIEWS[S.view][1]); render(); }, tops: d => { S.tops = S.tops === d.n ? "" : d.n; render(); },
-  leave: () => { const a = S.dlg.a; a.id || a.day ? close_() : open_("add", { m: a.m }); }, backlook: () => open_("look", S.dlg.a.look),
+  leave: () => { const a = S.dlg.a; a.fix ? goBack(a) : a.id || a.day ? close_() : open_("add", { m: a.m }); }, backlook: () => open_("look", S.dlg.a.look),
   rename: () => {
     const a = S.dlg.a; if (S.dlg.name === "look") { holdLook(); a.keep = $("#lsv")?.checked ?? a.keep; open_("rename", { look: a }); }
     else { const v = num($("#pq").value); if (v) a.x.q = a.x.g ? v / a.x.g : v; open_("rename", { look: a.look, part: a }); }
@@ -915,16 +936,27 @@ const act = {
   fix: () => { const { m, bc, f: g } = S.dlg.a, f = kept({ ...g, bc }) || g, n = ` ${norm(f.n)} `, r = outNames().find(x => n.includes(` ${norm(x)} `)); open_("food", { m, bc, f, ...(r && !f.w && { w: "out", r }) }); },   // Prolife من البحث تروح لماركتها
   link: () => { const { m, bc } = S.dlg.a, f = findFood($("#lk").value); if (f) { save(f.id, { bc }); open_("amount", { m, f }); } },
   brand: () => { open_("brand"); $("#bn").focus(); },
-  delbrand: d => { const [id, n] = Object.entries(docs.places?.brands || {}).find(([, n]) => n && n.toLowerCase() === d.n) || []; if (id) save("places", { brands: { [id]: null } }).then(ok => ok && toast("انحذف " + n, () => save("places", { brands: { [id]: n } }))); },
-  newfood: d => { open_("food", { ...(d.m != null && { m: +d.m }), w: d.w || "shop", ...(d.r && { r: d.r }) }); if (d.u) $("#fu").value = d.u; }, editfood: d => open_("food", { f: findFood(d.id) }),
-  delfood: d => { const old = strip(docs[d.id]); close_(); save(d.id, null).then(ok => ok && toast("انحذفت الأكلة", () => save(d.id, old))); },
-  delmeal: d => { const old = docs[d.id]; save(d.id, null).then(ok => ok && toast("انحذفت الوجبة", () => save(d.id, old))); },
+  delbrand: d => { const [id, n] = Object.entries(docs.places?.brands || {}).find(([, n]) => n && alias(n).toLowerCase() === d.n) || []; if (id) save("places", { brands: { [id]: null } }).then(ok => ok && toast("انحذف " + n, () => save("places", { brands: { [id]: n } }))); },
+  newfood: d => { open_("food", { ...(d.m != null && { m: +d.m }), w: d.w || "shop", ...(d.r && { r: d.r }) }); if (d.u) $("#fu").value = d.u; }, 
+  delfood: d => { const old = strip({ ...docs[d.id] }), a = S.dlg.a; goBack(a); save(d.id, null).then(ok => { if (ok) { fresh_(); toast(a.fix ? "انحذفت الوجبة" : "انحذفت الأكلة", () => save(d.id, old).then(fresh_)); } }); },
   putmeal: d => look(foodOf(d.id), S.dlg.a.m),
   copy: d => { close_(); const es = day(shift(S.date, -1)).e.filter(e => e.m === +d.m); es.length ? putMany(es, +d.m, "انسخت الوجبة") : toast("ما فيه أكل مسجّل بهذه الوجبة في اليوم السابق"); },
   keep: d => open_("keep", { m: +d.m }), move: () => open_("move"), weigh: () => open_("weigh"),
   delmove: d => { const date = S.date, old = rec(date).x[d.id]; putDay({ x: { [d.id]: null } }, date).then(ok => ok && toast("انحذف التمرين", () => putDay({ x: { [d.id]: old } }, date))); },
   delkg: () => { close_(); putDay({ kg: 0 }); },
   plus: () => open_("plus"), tone: d => save("profile", { tone: d.n }),
+  edmode: () => { S.ed = S.ed ? 0 : 1; if (S.dlg) { const y = dlg.scrollTop; results(); dlg.scrollTop = y; } else render(true); },
+  edplace: d => { open_("label", { place: d.w, back: backTo() }); $("#lb").focus(); $("#lb").select(); },
+  edsec: d => { open_("label", { w: d.w, k: d.k || "", t: d.t || "", back: backTo() }); $("#lb").focus(); $("#lb").select(); }, goback: () => goBack(S.dlg.a),
+  delsec: () => {                        // الأصناف تبقى، وتروح تحت «بدون قسم»
+    const a = S.dlg.a, was = docs.places?.secs?.[a.w]?.[a.k] || SEC0[a.w][a.k]; goBack(a);
+    save("places", { secs: { [a.w]: { [a.k]: "" } } }).then(ok => { if (ok) { fresh_(); toast("انحذف القسم " + a.t, () => save("places", { secs: { [a.w]: { [a.k]: was } } }).then(fresh_)); } });
+  },
+  mend: d => {                           // وجبة لها مكونات تفتح مكوناتها، وغيرها اسمه وأرقامه ومكانه
+    const e = fetch_(d.k, d.id), id = d.k === "pick" || d.k === "putmeal" ? d.id : e && (docs[e.src] ? e.src : srcOf(e.n)), x = id && docs[id], back = backTo();
+    if (x?.items) return open_("look", { fix: 1, back, m: nowMeal(), id: "", src: id, was_: x.n, n: x.n, w: placeOf({ ...x, id }), s: secOf({ ...x, id }), u: x.u || "وجبة", g: x.g || 0, q: 1, dish: true, items: x.items.map(clean), rest: x.rest ? { ...x.rest } : null, lost: x.lost ? 1 : 0, nu: x.nu || null });
+    if (x) return open_("food", { f: { ...x, id }, back }); if (e) look(e, S.dlg?.a.m ?? nowMeal());
+  },
   kind: d => { S.dlg.a.kind = d.n; document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.n === d.n)); results(); },
   sort: () => { S.sort = S.sort === "often" ? "new" : "often"; results(); },
   put: (d, b) => {                       // إضافة بضغطة، والشاشة تبقى مفتوحة
@@ -936,7 +968,7 @@ const act = {
     const src = e.src || mine("f-").find(x => norm(x.n) === norm(name))?.id || "", v = { n: name, u: unit(e), g: e.g || 0, k: e.k, p: e.p, c: e.c, f: e.f, ...(e.alt && { alt: e.alt }), ...(e.pk && { pk: e.pk }), q: e.q || 1, src, at: Date.now() };
     save("favs", { map: { [p ? p.id : uid()]: p ? null : v } }).then(ok => { if (!ok) return; if (S.dlg?.name === "add") { results(); dlg.scrollTop = top; } toast(p ? "انشالت من المفضلة" : "تثبتت في المفضلة"); });
   },
-  back: () => { S.tab = S.trail.pop() || "day"; render(true); scrollTo(0, 0); }, shelf: d => { S.shelf = d.n; render(true); },
+  back: () => { S.tab = S.trail.pop() || "day"; render(true); scrollTo(0, 0); }, shelf: d => { if (d.n === "old") S.ed = 0; S.shelf = d.n; render(true); },
   dots: d => open_("dots", { m: +d.m }), open: d => { look(foodOf(d.id), nowMeal()); S.dlg.a.day = 1; },
   redo: d => { const m = +d.m, L = lastMeal(m); if (!L) return; if (L.es.length > 1) return open_("redo", { m, d: L.d, es: L.es }); look(strip(L.es[0]), m); S.dlg.a.day = 1; },
   redoall: d => { const L = lastMeal(+d.m); if (L) putMany(L.es, +d.m, L.es.length === 1 ? "انضاف " + titled(L.es[0]) : `انضافت ${L.es.length} أصناف`); },
@@ -980,7 +1012,22 @@ const drop_ = ok => {
 document.addEventListener("pointerup", () => drop_(true)); document.addEventListener("pointercancel", () => drop_(false));
 document.addEventListener("click", e => { if (Date.now() - eat < 350 && e.target.closest(".swipe")) { e.stopPropagation(); e.preventDefault(); } }, true);
 const forms = {
+  label() {
+    const a = S.dlg.a, n = $("#lb").value.trim().replace(/\s+/g, " "), k = n.toLowerCase(), old = a.place ? PLACES[a.place] : a.t; if (!n) return; if (!ready) return toast("لحظة، بياناتك لسه ما تحمّلت"); if (n === old) return goBack(a);
+    const used = a.place ? Object.entries(PLACES).some(([w, l]) => w !== a.place && l === n) : a.w === "out" ? outNames().some(x => x.toLowerCase() === k && k !== a.k) : Object.entries(SEC[a.w]).some(([w, l]) => w !== a.k && l === n);
+    if (used) { $("#lberr").textContent = "هالاسم موجود عندك. اختر اسم ثاني."; return; }
+    let p; if (a.place) p = { names: { [a.place]: n } };
+    else if (a.w !== "out") { const id = a.k || "sec-" + uid(); p = { secs: { [a.w]: { [id]: n } } }; if (!a.k) opened.add(a.w + ":" + id); }
+    else if (!a.k) p = { brands: { ["b" + uid()]: n } };
+    else { const as = { [outKey(a.k)]: n, [outKey(n)]: n }; for (const [i, v] of Object.entries(docs.places?.as || {})) if (v && v.toLowerCase() === a.k) as[i] = n; p = { as }; if (opened.delete("out:" + a.k)) opened.add("out:" + k); }
+    goBack(a); save("places", p).then(ok => { if (ok) { fresh_(); toast(a.place || a.k ? "تغيّر الاسم إلى " + n : "انضاف " + n); } });
+  },
   look(only) {
+    if (S.dlg.a.fix) {
+      const a = holdLook(), { n, ...body } = result(a), id = a.src, x = docs[id]; if (!n) return $("#ln").focus(); if (!a.items.length || !body.k) return toast("أضف مكوّن أو اكتب السعرات"); if (!ready || !x) return;
+      if (n !== a.was_) renameFood(id, a.was_, n, foodOf(id).u); const at = a.w !== placeOf({ ...x, id }) || a.s !== secOf({ ...x, n, id });
+      goBack(a); return save(id, { n, ...(a.w && at && { w: a.w, s: a.s }), ...(a.dirty && (id.startsWith("r-") ? { items: a.items, rest: a.rest || null, lost: a.lost || 0 } : { ...body, rest: a.rest || null, lost: a.lost || 0, u: body.u || "وجبة", alt: null })) }).then(ok => { if (ok) { fresh_(); toast("انحفظ التعديل"); } });
+    }
     const a = holdLook(), q = lookQ(a), f = result(a), keepIt = a.fresh || $("#lsv")?.checked; if (a.fresh && !a.n) { $("#ln").focus(); return toast("اكتب اسم الوجبة"); } if (!q) return toast("اكتب كمية أكبر من صفر"); if (!a.items.length || !f.k) return toast("أضف مكوّن أو اكتب السعرات");
     const { n, ...body } = f;
     if (keepIt) save(a.src || "f-" + uid(), a.src.startsWith("r-") ? { items: a.items, ...(a.rest && { rest: a.rest }), ...(a.lost && { lost: 1 }) } : { n, ...body, alt: f.alt || null, u: f.u || "وجبة", ...(a.fresh && { w: a.w || "home", ...(a.s && { s: a.s }) }) });
@@ -1033,7 +1080,7 @@ const forms = {
     if (a.f?.alt && ["g", "k", "p", "c", "f"].some(k => r1(a.f[k]) !== r1(f[k]))) f.alt = null;   // غيّر الأرقام بيده، ما عادت موثّقة
     const sec = SEC[w] ? $("#fsec").value : w === "out" ? $("#frest").value.trim() : "";
     if (a.f?.id && a.f.n !== f.n) renameFood(a.f.id, a.f.n, f.n, a.f.u);
-    save(a.f?.id || "f-" + uid(), w ? { ...f, w, ...(sec !== secOf({ ...a.f, n: f.n }, w) && { s: sec }) } : f); a.m != null ? open_("amount", { m: a.m, f }) : close_();
+    save(a.f?.id || "f-" + uid(), w ? { ...f, w, ...(sec !== secOf({ ...a.f, n: f.n }, w) && { s: sec }) } : f).then(ok => { if (ok && a.back) { fresh_(); toast("انحفظ التعديل"); } }); a.m != null ? open_("amount", { m: a.m, f }) : goBack(a);
   },
   scan() { const c = canon($("#bcn").value); okCode(c) ? gotCode(c) : scanSay("الرقم مو صحيح. تأكد إنك كتبت كل الأرقام اللي تحت الباركود."); },
   async voice() {
@@ -1120,13 +1167,13 @@ async function restore(file) {            // النسخة تحل محل المو
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "d2d4f6f20cb3"; let newer = false;
+const VER = "a6ab49ef7c9c"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
 if (web && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.storage?.persist?.()).catch(() => {});
 document.addEventListener("toggle", e => { const g = e.target.dataset?.g; if (g) opened[e.target.open ? "add" : "delete"](g); }, true);
-document.addEventListener("change", e => { if (e.target.id === "fw") { const w = e.target.value; $("#fsecl").hidden = !SEC[w]; $("#fsec").innerHTML = secOpts(w, ""); $("#frestl").hidden = e.target.value !== "out"; return; } const kp = e.target.dataset?.kp; if (kp) { const o = e.target.closest(".keepat"), id = o.dataset.id, v = e.target.value.trim(); if (kp === "w" && !v) return; save(id, kp === "w" ? { w: v, s: "" } : { s: v }).then(ok => { if (!ok) return; const x = { ...docs[id], id }; if (kp === "w") { o.innerHTML = keepAt(x); o.querySelector("[data-kp=w]").focus(); } toast(`صارت في ${inPlace(x)}`); }); return; } const mv = e.target.dataset?.mv; if (mv && e.target.value) { const w = e.target.value; save(mv, { w }).then(ok => ok && toast("انتقلت إلى " + PLACES[w])); return; } if (e.target.id === "nview") { S.view = e.target.value; render(); } if (e.target.id === "am") { S.dlg.a.m = +e.target.value; dlg.querySelectorAll("[data-m]").forEach(b => { b.dataset.m = e.target.value; }); results(); } });
+document.addEventListener("change", e => { if (e.target.id === "fw") { const w = e.target.value; $("#fsecl").hidden = !SEC[w]; $("#fsec").innerHTML = secOpts(w, ""); $("#frestl").hidden = e.target.value !== "out"; return; } const kp = e.target.dataset?.kp; if (kp) { const o = e.target.closest(".keepat"), id = o.dataset.id, v = e.target.value.trim(); if (kp === "w" && !v) return; save(id, kp === "w" ? { w: v, s: "" } : { s: v }).then(ok => { if (!ok) return; const x = { ...docs[id], id }; if (kp === "w") { o.innerHTML = keepAt(x); o.querySelector("[data-kp=w]").focus(); } toast(`صارت في ${inPlace(x)}`); }); return; } const mv = e.target.dataset?.mv; if (mv && e.target.value) { const w = e.target.value; save(mv, { w }).then(ok => ok && toast("انتقلت إلى " + PLACES[w])); return; } if (e.target.id === "lw") { const a = holdLook(); a.s = ""; open_("look", a); return; } if (e.target.id === "nview") { S.view = e.target.value; render(); } if (e.target.id === "am") { S.dlg.a.m = +e.target.value; dlg.querySelectorAll("[data-m]").forEach(b => { b.dataset.m = e.target.value; }); results(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "gw" || e.target.closest?.("#svb"))) { e.preventDefault(); $(e.target.id === "gw" ? "[data-a=gwset]" : "[data-a=svset]").click(); } });
 document.addEventListener("change", e => {   // تغيّرت الوحدة: نفس الكمية بالوحدة الجديدة
   if (e.target.id !== "lu" && e.target.id !== "unit") return; const un = e.target.value, a = S.dlg.a, g = fit(a.f || a, "s").g, v = num(qtyBox().i.value); setUn(un); const b = qtyBox();
