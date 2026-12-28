@@ -62,7 +62,9 @@ async function connect() {
 // تصحيح طلبه صاحب التطبيق: منيو Portion تغيّر. يمس الأكلة المحفوظة ومفضلتها بس إذا عليها الأرقام القديمة بالضبط، والسجل السابق ما يتغير
 const FIXED = [["Alalali sweet corn whole kernel", [73, 2.2, 13, 1.4], [82.4, 2.6, 15.5, 1.1], { v: 1, alt: { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5 } }], ["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
 // حصة أصناف محفوظة بدون باركود، من ملصق نفس المنتج ونفس الأرقام. حلوم المراعي من almarai.com، والباقي من Open Food Facts
-const SERVES = [["Light Cheese Slices", [235, 31, 0, 11.6], 25], ["حلوم لايت", [253, 23, 2, 17], 30], ["Chicken Strips", [190, 15, 15, 8], 100], ["Chicken Breast Boneless", [120, 22.5, 0, 2.6], 100], ["Beef Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["حليب قليل الدسم", [50, 3, 5, 2], 100]];
+const SERVES = [["Light Cheese Slices", [235, 31, 0, 11.6], 25], ["حلوم لايت", [253, 23, 2, 17], 30], ["Chicken Strips", [190, 15, 15, 8], 100], ["Chicken Breast Boneless", [120, 22.5, 0, 2.6], 100], ["Beef Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["حليب قليل الدسم", [50, 3, 5, 2], 100],
+  // هذي ما لقينا حصتها منشورة: الشائعة على ملصقات نفس النوع (web/db/typ.json)، ومكتوب عندها إنها شائعة
+  ["Fully Cooked Sliced Roast Beef (Pepper)", [137, 26.6, 0.3, 1.3], 40, 1], ["Toast", [219, 28, 22, 2.2], 50, 1], ["Halloumi", [220, 20, 1.4, 16], 30, 1], ["Salmon", [224, 20, 0, 16], 113, 1], ["Meatballs", [217, 13, 14.3, 12], 85, 1], ["جبنة أريش", [184, 19, 7, 9], 113, 1], ["لبنة شتورة", [108, 14, 4.3, 3.5], 30, 1]];
 const oldNums = (x, n, v) => x?.n === n && ["k", "p", "c", "f"].every((m, i) => +x[m] === v[i]);
 function fixItems(x) {                  // وجبة داخلها صنف تصحح: الأصناف والمجموع الجديد، أو لا شي
   if (!Array.isArray(x?.items)) return null; const d = [0, 0, 0, 0]; let hit = 0;
@@ -80,7 +82,7 @@ function fixOld() {
   }
   for (const id of Object.keys(docs)) if (/^[fr]-/.test(id)) { const v = fixItems(docs[id]); if (v) jobs.push([id, v]); }   // والوجبات اللي داخلها الصنف
   const n = jobs.length;
-  for (const [n, was, g] of SERVES) for (const id of Object.keys(docs)) { const x = docs[id]; if (id.startsWith("f-") && x && x.g === 100 && !x.alt && !/^حصة/.test(x.u || "") && old(x, n, was)) jobs.push([id, g === 100 ? { u: "حصة 100 غ" } : { alt: { u: `حصة ${g} غ`, g, ...Object.fromEntries(["k", "p", "c", "f"].map((m, i) => [m, r1(was[i] * g / 100)])) } }]); }
+  for (const [n, was, g, typ] of SERVES) for (const id of Object.keys(docs)) { const x = docs[id]; if (id.startsWith("f-") && x && x.g === 100 && !x.alt && !/^حصة/.test(x.u || "") && old(x, n, was)) jobs.push([id, g === 100 ? { u: "حصة 100 غ" } : { alt: { u: `حصة ${typ ? "شائعة " : ""}${g} غ`, g, ...Object.fromEntries(["k", "p", "c", "f"].map((m, i) => [m, r1(was[i] * g / 100)])) } }]); }
   if (Object.keys(pin).length) jobs.push(["favs", { map: pin }]);
   if (jobs.length) Promise.all(jobs.map(([id, v]) => save(id, v))).then(ok => n && ok.every(Boolean) && toast("تعدّلت أرقام أصنافك المحفوظة على الأرقام الرسمية"));
 }
@@ -459,9 +461,11 @@ const servG = f => { const s = fit(f, "s"); return s.g && (s.g !== 100 || /^حص
 const servRow = f => { const G = servG(f) || f.g || 0, v = S.dlg?.a.size || G, ml = /مل/.test(fit(f, "s").u || ""), btn = (n, l, c) => `<button type="button" class="opt" data-a="serve" data-v="${n}" aria-label="${l}">${c}</button>`;
   return `<div class="svl"><div><${G ? 'label for="sz"' : "span"}>حجم الحصة</${G ? "label" : "span"}><span class="svr">${G ? `<input id="sz" value="${r1(v)}" data-g="${G}" inputmode="decimal" autocomplete="off"><i>${ml ? "مل" : "غ"}</i>` : `<b>${esc((f.u || "حصة").replace(MARK, ""))}</b>`}</span><span class="svn" role="group" aria-label="عدد الحصص">${btn(-1, "نقّص حصة", "−")}<output id="svn"></output>${btn(1, "زيد حصة", "+")}</span></div><small id="svi"></small></div>`; };
 const servOf = () => { const { name, a } = S.dlg; return name === "amount" ? a.f : name === "part" ? a.x : ownFood(a) ? lookBase(a) : { ...sums(a), u: a.u, g: a.g }; };
-const servBox = (f, part, photo) => { const G = servG(f), pk = parseFloat(f.pk) || 0; return ""
+const GUESS = /^حصة شائعة/;      // المنتج ما كاتب حصته، فهذي الغالبة على ملصقات نفس النوع
+const servBox = (f, part, photo) => { const G = servG(f), typ = GUESS.test(fit(f, "s").u || ""), pk = parseFloat(f.pk) || 0; return ""
   + (pk && !part ? `<button type="button" class="opt serve" data-a="gram" data-v="${pk}">العبوة كاملة ${esc(f.pk)}، ${r0(fit(f, "g").k * pk / fit(f, "g").g)} سعرة</button>` : "")
-  + (!G && !part && photo && (ask || web) ? `<p class="serve mute">ما لقينا حصة هالمنتج، فكتبنا 100. غيّرها أو صوّر الملصق.</p><label class="file sec serve">صوّر الملصق وأعبي لك الحصة<input type="file" id="svph" accept="image/*"></label><p id="svOut" class="serve mute" role="status"></p>` : ""); };
+  + (typ ? `<p class="serve mute">ما لقينا حصة هالمنتج. هذي الشائعة على ملصقات نفس النوع، وتقدر تغيّرها.</p>` : "")
+  + ((!G || typ) && !part && photo && (ask || web) ? `${typ ? "" : `<p class="serve mute">ما لقينا حصة هالمنتج، فكتبنا 100. غيّرها أو صوّر الملصق.</p>`}<label class="file sec serve">صوّر الملصق وأعبي لك الحصة<input type="file" id="svph" accept="image/*"></label><p id="svOut" class="serve mute" role="status"></p>` : ""); };
 const ownFood = a => a.items && !a.dish && !parts_(a) && !a.fresh;
 const lookBase = a => ({ u: a.u, g: a.g, ...Object.fromEntries(["k", ...MAC].map(k => [k, a.items[0][k]])), alt: a.alt });
 const setBase = (a, f) => { a.u = f.u; a.g = f.g; a.alt = f.alt; Object.assign(a.items[0], baseOf(f)); };
@@ -940,12 +944,14 @@ const act = {
 document.addEventListener("click", e => { if (e.target.id === "jump") { try { e.target.showPicker(); } catch {} return; } const b = e.target.closest("[data-a]"); if (b) act[b.dataset.a](b.dataset, b); else if (e.target === dlg) close_(); });
 document.addEventListener("input", e => {     // كتب حجم حصة ثاني: نفس عدد الحصص بالحجم الجديد
   if (e.target.id !== "sz") return; e.stopImmediatePropagation(); const a = S.dlg.a, t = e.target.value, v = num(t); if (!v) return;
-  const n0 = servN(a.size || +e.target.dataset.g), n = Math.abs(n0 - Math.round(n0)) < .02 && n0 >= .98 ? Math.round(n0) : 1; a.size = v; setServ(n);
+  const n0 = servN(a.size || +e.target.dataset.g), n = Math.abs(n0 - Math.round(n0)) < .02 && n0 >= .98 ? Math.round(n0) : 1; a.size = v; turning = 1; setServ(n); turning = 0;
   const x = $("#sz"); if (x !== e.target) { x.focus(); x.value = t; x.setSelectionRange(t.length, t.length); live(); }
 }, true);
-document.addEventListener("change", e => {    // صنفه ما له حصة معروفة: نحفظ له الحجم اللي كتبه للمرات الجاية
-  const a = S.dlg?.a; if (e.target.id !== "sz" || S.dlg.name !== "look" || !ownFood(a)) return; const x = docs[a.src], v = num(e.target.value); if (!(v > 0 && v !== 100) || !x || x.items || x.alt || x.g !== 100 || servG(x)) return;
-  save(a.src, { alt: { u: `حصة ${r1(v)} غ`, g: v, ...Object.fromEntries(["k", "p", "c", "f"].map(k => [k, x[k] == null ? null : r1(x[k] * v / 100)])) } });
+let turning = 0;      // الصفحة تنرسم من جديد مع كل حرف، وهذا مو خروج من الخانة
+document.addEventListener("focusout", e => {  // صنفه ما له حصة معروفة أو حصته الشائعة بس: نحفظ له الحجم اللي كتبه للمرات الجاية
+  const a = S.dlg?.a; if (e.target.id !== "sz" || turning || !a?.size || S.dlg.name !== "look" || !ownFood(a)) return; const x = docs[a.src], v = num(e.target.value); if (!(v > 0 && v !== 100) || !x || x.items) return;
+  const h = fit(x, "g"), s = fit(x, "s"), typ = GUESS.test(s.u || ""); if (h.g !== 100 || !typ && (x.alt || servG(x)) || typ && v === s.g) return;
+  save(a.src, { ...baseOf(h), alt: { u: `حصة ${r1(v)} ${/مل/.test(h.u || "") ? "مل" : "غ"}`, g: v, ...Object.fromEntries(["k", "p", "c", "f"].map(k => [k, h[k] == null ? null : r1(h[k] * v / 100)])) } });
 });
 document.addEventListener("input", e => { const i = e.target.id; if (i === "q") results(); else if (i === "fs") $("#fres").innerHTML = shelf_(norm(e.target.value.trim())); else if (i === "ps") partResults(); else { if (i === "pq") scalePart(); if (/^p[kpcf]$/.test(i)) e.target.dataset.typed = 1; live(); } });
 const typed = () => S.dlg.a.items.map((x, i) => x.f ? x : { ...x, k: num($("#vk" + i).value) });
@@ -1105,7 +1111,7 @@ async function restore(file) {            // النسخة تحل محل المو
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "f0ea982e1ef8"; let newer = false;
+const VER = "81f19848c50b"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
