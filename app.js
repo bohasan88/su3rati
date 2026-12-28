@@ -390,10 +390,26 @@ function mixOf(e) {
   return { items, rest };
 }
 const partsOf = e => { if (e.items) return e; const x = mixOf(e); if (x) return x; const d = foodOf(e.src && docs[e.src] ? e.src : srcOf(e.n)); return d?.items && Math.abs(d.k - e.k) < 1.5 ? d : null; };
+/* وجبة من السجل القديم بدون مكونات، وأرقامها الأربعة تطابق وجبة محفوظة عنده تغيّر فيها وزن مكوّن واحد؟ هذي هي.
+   مكوّن واحد بس، ووجبة وحدة بس: أكثر من كذا يصير تخمين. */
+function fromMeal(e) {
+  if (MAC.some(k => e[k] == null) || /الماكروز ناقصة/.test(e.u || "")) return null; const K = ["k", ...MAC], hits = [];
+  for (const d of [...mine("f-"), ...mine("r-")]) {
+    const I = d.items; if (!I || I.length < 2 || I.some(x => !x.g || !x.k || MAC.some(k => x[k] == null))) continue;
+    const rest = d.rest || {}, all = K.map(k => I.reduce((s, x) => s + x[k] * x.q, rest[k] || 0));
+    I.forEach((x, i) => {
+      const g = Math.round(x.q * x.g + (e.k - all[0]) / (x.k / x.g)), q = g / x.g; if (g < 5 || g > 1000) return;
+      if (K.some((k, j) => Math.abs(all[j] + x[k] * (q - x.q) - e[k]) > (j ? .15 : .75))) return;
+      if (!hits.some(h => h.sig === I.map((y, n) => n === i ? g : r0(y.q * y.g)).join())) hits.push({ d, sig: I.map((y, n) => n === i ? g : r0(y.q * y.g)).join(), items: I.map((y, n) => ({ ...y, q: n === i ? q : y.q, q0: undefined })) });
+    });
+  }
+  if (hits.length !== 1) return null; const [h] = hits, items = h.items.map(({ q0, ...x }) => x), t = sums({ items }), rest = {}; for (const k of K) rest[k] = e[k] - t[k];
+  return { items, rest, like: h.d.n };
+}
 function look(x, m, id) {
-  if (!x) return; const src = x.src && docs[x.src] ? x.src : srcOf(x.n), d = src && foodOf(src), u = unit(x), from = partsOf(x) || x, dish = !!from.items || /^وجبة/.test(u);
+  if (!x) return; const src = x.src && docs[x.src] ? x.src : srcOf(x.n), d = src && foodOf(src), u = unit(x), from = partsOf(x) || !x.self && (x.imp || /^وجبة/.test(u)) && fromMeal(x) || x, dish = !!from.items || /^وجبة/.test(u);
   const none = /الماكروز ناقصة/.test(u), one = { ...clean(x), q: 1, self: 1, ...(none && { p: null, c: null, f: null }) };
-  open_("look", settle({ m, id, src, n: x.n, u, g: x.g || 0, q: x.q || 1, dish, imp: x.imp ? 1 : 0, sig: x.imp ? sig(x) : "", was: x.was || "", items: from.items ? from.items.map(clean) : [one], rest: from.items && from.rest ? { ...from.rest } : null, nu: x.nu || null, lost: from.lost ? 1 : 0 }));
+  open_("look", settle({ m, id, src, n: x.n, u, g: x.g || 0, q: x.q || 1, dish, imp: x.imp ? 1 : 0, sig: x.imp ? sig(x) : "", was: x.was || "", items: from.items ? from.items.map(clean) : [one], rest: from.items && from.rest ? { ...from.rest } : null, nu: x.nu || null, lost: from.lost ? 1 : 0, like: from.like || "" }));
 }
 const stale = a => !!a.lost || a.items.some(x => x.q0 !== x.q && MAC.some(k => x[k] == null));
 const parts_ = a => a.items.length > 1 || !a.items[0]?.self;
@@ -410,23 +426,26 @@ function ringBox(t) {
   const e = { c: t.c * 4, f: t.f * 9, p: t.p * 4 }, all = e.c + e.f + e.p || 1;
   return `<div class="ring"><div>${ringSvg(e, all)}<p><b>${r0(t.k)}</b>سعرة</p></div>${MAC.map(k => `<p><i style="color:var(--${k}t)">${Math.round(e[k] / all * 100)}%</i><b>${r1(t[k])} غ</b>${NAMES[k]}</p>`).join("")}</div>`;
 }
+function aims_(a) {
+  const q = lookQ(a), t = sums(a), G = goal(), goalBar = (l, v, g, c, un) => `<div><span>${l}</span><div class="bar"><i style="width:${Math.min(100, v / Math.max(1, g) * 100)}%;background:var(${c})"></i></div><small><b>${Math.round(v / Math.max(1, g) * 100)}%</b><span>${r0(g)}${un}</span></small></div>`;
+  return `<h3>من هدفك اليومي</h3><div class="aims">${goalBar("سعرات", t.k * q, G.cal, "--k", "")}${MAC.map(k => goalBar(NAMES[k], t[k] * q, G[k], "--" + k, " غ")).join("")}</div>`;
+}
 function lookSum(a) {
-  const q = lookQ(a), t = sums(a), G = goal(), L = NAMES;
-  const miss = a.items.some(x => MAC.some(k => x[k] == null)), goalBar = (l, v, g, c, un) => `<div><span>${l}</span><div class="bar"><i style="width:${Math.min(100, v / Math.max(1, g) * 100)}%;background:var(${c})"></i></div><small><b>${Math.round(v / Math.max(1, g) * 100)}%</b><span>${r0(g)}${un}</span></small></div>`;
+  const q = lookQ(a), t = sums(a), miss = a.items.some(x => MAC.some(k => x[k] == null));
   return `${ringBox({ k: t.k * q, c: t.c * q, f: t.f * q, p: t.p * q })}
 ${miss && !a.rest ? `<p class="warn">ماكروز ${a.dish ? "الوجبة" : "الأكلة"} ناقصة. اضغط السطر تحت واكتبها.</p>` : stale(a) ? `<p class="warn">السعرات تغيّرت، بس الماكروز ما تغيّرت معها لأن ماكروز المكونات ناقصة. اضغط المكوّن واكتبها.</p>` : ""}
-<h3>من هدفك اليومي</h3><div class="aims">${goalBar("سعرات", t.k * q, G.cal, "--k", "")}${MAC.map(k => goalBar(L[k], t[k] * q, G[k], "--" + k, " غ")).join("")}</div>`;
+${a.dish && parts_(a) ? "" : aims_(a)}`;
 }
 /* الكمية بالغرام: أزرار أوزان جاهزة حسب نوع الأكل، وإذا الصنف ما له وزن معروف يكتبه هو مرة وحدة */
 const r3 = v => Math.round(v * 1000) / 1000;
-const DAB = /صلص|صوص|دريسنق|كاتشب|كتشب|مايون|زيت|زبد|عسل|مربى|طحين[هة]|نوتيلا|لبنة|sauce|ketchup|mayo|\boils?\b|butter|honey|\bjams?\b|tahini|dressing|syrup|nutella|spread|mustard|\bdips?\b|labneh|pesto/i, LOAF = /خبز|صمون|توست|تورتيلا|كرواسون|كيك|مافن|بيغل|بيقل|bread|toast|\bbuns?\b|\brolls?\b|tortilla|pita|bagel|croissant|muffin|cake|samoon|baguette|pastry|biscuit|cookie/i;
+const DAB = /صلص|صوص|دريسنق|كاتشب|كتشب|مايون|زيت|زبد|عسل|مربى|طحين[هة]|نوتيلا|لبنة|sauce|ketchup|mayo|\boils?\b|butter|honey|\bjams?\b|tahini|dressing|syrup|nutella|spread|mustard|\bdips?\b|labneh|pesto|\bpaste\b|معجون/i, LOAF = /خبز|صمون|توست|تورتيلا|كرواسون|كيك|مافن|بيغل|بيقل|bread|toast|\bbuns?\b|\brolls?\b|tortilla|pita|bagel|croissant|muffin|cake|samoon|baguette|pastry|biscuit|cookie/i;
 const gramSet = (f, dish) => { const n = f.n.split(",")[0], d = f.g ? f.k / f.g : 0; return !dish && (DAB.test(n) || d > 4.6) ? [5, 10, 15, 20, 30, 50] : !dish && LOAF.test(n) ? [25, 30, 50, 75, 100, 150] : [50, 100, 150, 200, 250, 300]; };
 const inG = (u, g, q) => !!g && (/^\s*[\d.]*\s*(غ|غرام|جرام|g|gm|gram)s?\s*$/i.test(u || "") || r1(q) !== r3(q));   // نفتحها بالغرام مباشرة
 /* نفس الأكلة بالعربي والإنجليزي: «عيش أبيض» = White Rice. لازم كل كلمة لها مقابل، فما تدخل «دجاج وعيش أبيض» */
 const toks = s => norm(s).split(/[^\p{L}\d]+/u).filter(Boolean), alike = (a, b) => a === b || Speech.english(a).includes(b) || Speech.english(b).includes(a);
 const sameFood = (a, b) => { const A = toks(a), B = toks(b); return !!A.length && A.length === B.length && A.every(x => B.some(y => alike(x, y))) && B.every(y => A.some(x => alike(x, y))); };
 const byGram = n => mine("f-").filter(x => x.g && !x.items && !/^وجبة/.test(x.u) && sameFood(x.n, n));      // صنفه المحفوظ اللي وزنه معروف
-const loneBox = a => { if (!a.dish || a.g || a.id) return ""; const f = byGram(a.n)[0]; return f ? `<div class="lone"><h3>تبي ${esc(a.n)} لحاله؟ اختر الوزن</h3><div class="grams">${gramSet(f).map(v => `<button type="button" class="opt" data-a="lone" data-id="${esc(f.id)}" data-v="${v}">${v} غ</button>`).join("")}</div></div>` : ""; };
+const loneBox = a => { if (!a.dish || a.g || a.id || !a.items[0]?.self) return ""; const f = byGram(a.n)[0]; return f ? `<div class="lone"><h3>تبي ${esc(a.n)} لحاله؟ اختر الوزن</h3><div class="grams">${gramSet(f).map(v => `<button type="button" class="opt" data-a="lone" data-id="${esc(f.id)}" data-v="${v}">${v} غ</button>`).join("")}</div></div>` : ""; };
 const PARTS = [[.25, "ربع"], [.5, "نص"], [.75, "3 أرباع"], [1, "كاملة"], [1.5, "وحدة ونص"], [2, "ثنتين"]];
 const gramBox = (f, dish) => f.g ? `<div class="grams" role="group" aria-label="أوزان جاهزة">${gramSet(f, dish).map(v => `<button type="button" class="opt" data-a="gram" data-v="${v}">${v} غ</button>`).join("")}</div>` : `${dish ? `<h3 class="ate">كم أكلت من الوجبة؟</h3><div class="grams" role="group" aria-label="كم أكلت منها">${PARTS.map(([v, t]) => `<button type="button" class="opt" data-a="share" data-v="${v}">${t}</button>`).join("")}</div>` : ""}<div class="grams no"><button type="button" class="sec" data-a="gwopen">احسبها بالغرام</button><div id="gwb" hidden><p class="mute">كم وزن ${dish ? "الوجبة كاملة" : `«${esc((f.u || "الحصة").replace(MARK, ""))}»`}؟ زنها أو شوف الملصق، وبعدها تختار كم غرام أكلت.</p>${dish ? `<div class="grams">${[200, 250, 300, 350, 400, 500].map(v => `<button type="button" class="opt" data-a="gwpick" data-v="${v}">${v} غ</button>`).join("")}</div>` : ""}<div class="gw"><input id="gw" inputmode="decimal" autocomplete="off" placeholder="${dish ? "أو اكتب وزنها" : "الوزن بالغرام"}" aria-label="الوزن بالغرام"><button type="button" class="sec" data-a="gwset">تم</button></div></div></div>`;
 const unitSel = (id, u, g, on) => g ? `<label>الوحدة<select id="${id}"><option value="s">${esc(u.replace(MARK, ""))}</option><option value="g" ${on ? "selected" : ""}>غرام</option></select></label>` : "";
@@ -437,11 +456,11 @@ const penBtn = `<button type="button" class="ren" data-a="rename" aria-label="غ
 const lookBar = (t, act_, form) => `<div class="bar2"><button data-a="${act_}" type="button" aria-label="رجوع">${svg("back")}</button><h2>${t}</h2>${form ? `<button class="okb" form="${form}" aria-label="احفظ">${svg("ok")}</button>` : "<i></i>"}</div>`;
 const sheets = {
   look(a) {
-    const own = !a.dish && !parts_(a), gr = a.un ? a.un === "g" && !!a.g : inG(a.u, a.g, a.q);
+    const own = !a.dish && !parts_(a), gr = a.un ? a.un === "g" && !!a.g : inG(a.u, a.g, a.q), low = a.dish && parts_(a), box = a.fresh ? "" : gramBox({ n: a.n, u: a.u, g: a.g, k: sums(a).k }, a.dish);
     return lookBar(a.id ? "تعديل" : a.fresh ? "وجبة جديدة" : a.dish ? "أضف وجبة" : "أضف أكلة", "leave", "look") + `<form id="look">${a.fresh ? inp("ln", "اسم الوجبة", a.n, 'maxlength="80"') + `<label class="big1">القسم<select id="lsec">${secOpts("home", a.s)}</select></label>` : `<div class="ttl"><h2>${esc(a.n)}</h2>${a.imp && !a.src ? `<button type="button" class="sec" data-a="name" data-sig="${esc(a.sig)}">${a.was ? "غيّر الاسم" : "سمّها"}</button>` : penBtn}</div>`}
-<div class="lines">${mealSel(a.m)}${inp("lq", a.dish && !a.g ? "عدد الحصص" : "الكمية", gr ? r1(a.q * a.g) : r3(a.q))}${unitSel("lu", a.u, a.g, gr)}</div>${loneBox(a)}${a.fresh ? "" : gramBox({ n: a.n, u: a.u, g: a.g, k: sums(a).k }, a.dish)}<div id="lsum">${lookSum(a)}</div>
+<div class="lines">${mealSel(a.m)}${inp("lq", a.dish && !a.g ? "عدد الحصص" : "الكمية", gr ? r1(a.q * a.g) : r3(a.q))}${unitSel("lu", a.u, a.g, gr)}</div>${loneBox(a)}${low ? "" : box}<div id="lsum">${lookSum(a)}</div>
 <div class="head hist"><h2>${own ? "القيم" : "مكونات الوجبة"}</h2>${own ? "" : `<button type="button" class="sec" data-a="partnew">أضف صنف</button>`}</div>
-<div class="parts">${a.items.map((x, i) => `<button type="button" class="part" data-a="part" data-n="${i}"><span><b>${esc(x.self && a.dish ? "الوجبة كاملة" : x.n)}</b><small>${x.self && a.dish ? "أصنافها مو مسجلة عندي" : esc(amount_(x).replace(MARK, ""))}</small><small>${MAC.some(k => x[k] == null) ? "الماكروز ناقصة، اضغط واكتبها" : MAC.map(k => `<i style="color:var(--${k}t)">${NAMES[k]} ${r1(x[k] * x.q)}</i>`).join(" ")}</small></span><b>${r0(x.k * x.q)}</b>${svg("next")}</button>`).join("") || `<p class="mute">اضغط «أضف صنف» وابدأ بأول مكوّن، مثل العيش وبعده الدجاج.</p>`}</div>
+${a.like ? `<p class="mute" style="margin-bottom:8px">عرفنا مكوناتها من وجبتك «${esc(a.like)}» لأن الأرقام متطابقة. اضغط أي مكوّن وغيّر وزنه.</p>` : ""}<div class="parts">${a.items.map((x, i) => `<button type="button" class="part" data-a="part" data-n="${i}"><span><b>${esc(x.self && a.dish ? "الوجبة كاملة" : x.n)}</b><small>${x.self && a.dish ? "أصنافها مو مسجلة عندي" : `<span class="amt">${esc(amount_(x).replace(MARK, ""))}</span>`}</small><small>${MAC.some(k => x[k] == null) ? "الماكروز ناقصة، اضغط واكتبها" : MAC.map(k => `<i style="color:var(--${k}t)">${NAMES[k]} ${r1(x[k] * x.q)}</i>`).join(" ")}</small></span><b>${r0(x.k * x.q)}</b>${svg("next")}</button>`).join("") || `<p class="mute">اضغط «أضف صنف» وابدأ بأول مكوّن، مثل العيش وبعده الدجاج.</p>`}</div>${low ? `${box}<div id="laim">${aims_(a)}</div>` : ""}
 ${a.aim ? `<p class="mute" style="margin-top:12px">مجموع الأصناف ${r0(sums(a).k)} من ${r0(a.aim)} سعرة.</p>` : ""}${a.dish && a.items.length === 1 && a.items[0].self ? `<button type="button" class="sec wide" data-a="split">قسّمها لأصنافها</button>` : ""}
 ${a.fresh ? "" : a.dirty || !a.src ? `<label class="chk"><input type="checkbox" id="lsv" ${a.keep ? "checked" : ""}>${a.src ? "احفظ التعديل للمرات الجاية" : "احفظها للمرات الجاية"}</label>` : ""}
 <div class="foot"><button class="pri">${a.id ? "احفظ التعديل" : a.fresh ? "احفظها وأضفها للسجل" : "أضف للسجل"}</button>${a.fresh ? `<button type="button" class="sec" data-a="keepmeal">احفظها فقط</button>` : ""}${a.id ? `<button type="button" class="sec" data-a="del" data-id="${esc(a.id)}">احذف</button>` : ""}</div></form>`;
@@ -733,7 +752,7 @@ function live() {
   if (!S.dlg) return;
   if ($(".grams .opt")) { const b = qtyBox(), v = num(b.i.value); for (const o of document.querySelectorAll("[data-a=gram],[data-a=share]")) o.setAttribute("aria-pressed", +o.dataset.v === v && (o.dataset.a === "gram") === b.g); }
   if ($("#tk")) { const f = S.dlg.a.f, t = total([{ ...f, q: servings(f) || 1e-9 }]); $("#tk").textContent = r0(t.k) + " سعرة"; $("#tm").textContent = `بروتين ${r1(t.p)} غ، كارب ${r1(t.c)} غ، دهون ${r1(t.f)} غ`; }
-  if ($("#lsum")) $("#lsum").innerHTML = lookSum(S.dlg.a);
+  if ($("#lsum")) $("#lsum").innerHTML = lookSum(S.dlg.a); if ($("#laim")) $("#laim").innerHTML = aims_(S.dlg.a);
   if ($("#psum")) $("#psum").innerHTML = ringBox({ k: num($("#pk").value), c: num($("#pc").value), f: num($("#pf").value), p: num($("#pp").value) });
   if ($("#mt")) $("#mt").textContent = r0(burn()) + " سعرة";
 }
