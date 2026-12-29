@@ -60,32 +60,33 @@ async function connect() {
 }
 
 // تصحيح طلبه صاحب التطبيق: منيو Portion تغيّر. يمس الأكلة المحفوظة ومفضلتها بس إذا عليها الأرقام القديمة بالضبط، والسجل السابق ما يتغير
-const FIXED = [["Cantina Maria - Plain Soft Tortillas 6 Pc Xl", [185, 4, 33, 4], [181, 4.5, 31.8, 3.7]], ["Wrap Tortillas With Whole Wheat 8 Pack - MF", [122, 3.6, 20.2, 2.3], [118, 3.9, 20.4, 2.2], { v: 1, u: "حبة 38 غ", g: 38, alt: { u: "100 غ", g: 100, k: 310.5, p: 10.3, c: 53.7, f: 5.8 } }], ["Wrap Tortillas 12 Pack - MF", [67, 2, 11.1, 1.3], [82, 2, 13.8, 2], { v: 1, u: "حبة 26 غ", g: 26, alt: { u: "100 غ", g: 100, k: 315.4, p: 7.7, c: 53.1, f: 7.7 } }], ["Wrap Tortillas 6 Pack - MF", [190, 5.3, 32.5, 3.7], [205, 5.1, 34.5, 5], { v: 1, u: "حبة 65 غ", g: 65, alt: { u: "100 غ", g: 100, k: 315.4, p: 7.8, c: 53.1, f: 7.7 }, pk: "390 غ" }], ["Alalali sweet corn whole kernel", [73, 2.2, 13, 1.4], [82.4, 2.6, 15.5, 1.1], { v: 1, alt: { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5 } }], ["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
+const FIXED = [["California Garden - فول (260G)", [140, 10, 20, 2], [280, 20, 18, 10]], ["Diet care - Sambousa Feta with ment", [69, 4, 3, 5], [60, 4, 3, 4]], ["حمص المراعي", [128, 4.4, 5, 10], [109, 3.4, 7, 7], { v: 1 }], ["Nando's Peri-Peri Grocery - Peri-Peri Sauce, Medium", [30, 0, 0, 0], [14.7, .2, .4, 1.3]], ["Cantina Maria - Plain Soft Tortillas 6 Pc Xl", [185, 4, 33, 4], [181, 4.5, 31.8, 3.7]], ["Wrap Tortillas With Whole Wheat 8 Pack - MF", [122, 3.6, 20.2, 2.3], [118, 3.9, 20.4, 2.2], { v: 1, u: "حبة 38 غ", g: 38, alt: { u: "100 غ", g: 100, k: 310.5, p: 10.3, c: 53.7, f: 5.8 } }], ["Wrap Tortillas 12 Pack - MF", [67, 2, 11.1, 1.3], [82, 2, 13.8, 2], { v: 1, u: "حبة 26 غ", g: 26, alt: { u: "100 غ", g: 100, k: 315.4, p: 7.7, c: 53.1, f: 7.7 } }], ["Wrap Tortillas 6 Pack - MF", [190, 5.3, 32.5, 3.7], [205, 5.1, 34.5, 5], { v: 1, u: "حبة 65 غ", g: 65, alt: { u: "100 غ", g: 100, k: 315.4, p: 7.8, c: 53.1, f: 7.7 }, pk: "390 غ" }], ["Alalali sweet corn whole kernel", [73, 2.2, 13, 1.4], [82.4, 2.6, 15.5, 1.1], { v: 1, alt: { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5 } }], ["خبز همبورجر بالسمسم", [166, 9.4, 22.9, 4], [164, 6.4, 28, 2.9]], ["هوت دوج رول أبيض", [111, 6.64, 15.9, 2.32], [106, 4, 19, 1.5]], ["خبز فرنسي أبيض", [334, 19.7, 62.5, .6], [354, 16, 67, 2.4]], ["الخبز العربي الأسمر الخفيف", [137, 7.3, 24.8, 1], [139, 5.1, 28, .7]], ["Potato Bun (Kuwait Flour Mills)", [247, 10, 45, 3], [162, 6, 30, 2]], ["Healthy Smashed Burger (Portion)", [352, 29, 32, 12], [440, 32, 42, 16]], ["Classic Healthy Chicken Fillet (Portion)", [392, 28, 34, 16], [419, 37, 43, 11]]];
 // حصة أصناف محفوظة بدون باركود، من ملصق نفس المنتج ونفس الأرقام. حلوم المراعي من almarai.com، والباقي من Open Food Facts
 const SERVES = [["Light Cheese Slices", [235, 31, 0, 11.6], 25], ["حلوم لايت", [253, 23, 2, 17], 30], ["Chicken Strips", [190, 15, 15, 8], 100], ["Chicken Breast Boneless", [120, 22.5, 0, 2.6], 100], ["Beef Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["Pepperoni", [231, 19.6, 8.9, 13.3], 100], ["حليب قليل الدسم", [50, 3, 5, 2], 100],
   // هذي ما لقينا حصتها منشورة: الشائعة على ملصقات نفس النوع (web/db/typ.json)، ومكتوب عندها إنها شائعة
   ["Fully Cooked Sliced Roast Beef (Pepper)", [137, 26.6, 0.3, 1.3], 40, 1], ["Toast", [219, 28, 22, 2.2], 50, 1], ["Halloumi", [220, 20, 1.4, 16], 30, 1], ["Salmon", [224, 20, 0, 16], 113, 1], ["Meatballs", [217, 13, 14.3, 12], 85, 1], ["جبنة أريش", [184, 19, 7, 9], 113, 1], ["لبنة شتورة", [108, 14, 4.3, 3.5], 30, 1], ["Tenderloin Steak", [243, 27, 0, 14.2], 112, 1], ["شاورما دجاج شرقي", [235, 17, 10.2, 14], 112, 1], ["شاورما دجاج بالخلطة اللبنانية", [233, 17, 21, 9], 112, 1], ["Chicken Shawarma", [192, 16, 5, 12], 112, 1], ["تيركي", [229, 13, 41, 1.4], 60, 2]];
 // أصناف سجلها بنفسه وقارنّا أرقامها بمصدر ثاني: موقع الشركة، أو ملصق نفس المنتج بالباركود، أو وزارة الزراعة الأمريكية. تاخذ علامة الصح بس إذا الأرقام نفسها بالضبط
 const PROVED = [["Light Cheese Slices", 235, 31, 0, 11.6], ["Halloumi", 220, 20, 1.4, 16], ["حلوم لايت", 253, 23, 2, 17], ["Light Mozzarella Cheese", 77, 8, 0, 5], ["Beef Pepperoni", 231, 19.6, 8.9, 13.3], ["Pepperoni", 231, 19.6, 8.9, 13.3], ["Salmon", 224, 20, 0, 16], ["Chicken Breast Boneless", 120, 22.5, 0, 2.6], ["Chicken Strips", 190, 15, 15, 8], ["Toast", 219, 28, 22, 2.2], ["Tortilla Protien Wraps", 123, 8.8, 4.4, 5.2], ["Pesto", 120, 2, 2, 12], ["لبنة شتورة", 108, 14, 4.3, 3.5], ["Egg", 72, 6.2, .5, 5], ["White Rice", 102, 2.2, 22.5, .2], ["Multi-Grain Toast", 77, 3, 13, 1.4],
-  ["موزاريلا لايت", 107, 14, 2, 5], ["Light Gouda cheese", 57, 8, 0, 3], ["shredded mozzarella cheese (lite)", 153, 16, 0, 10], ["light creamy ranch dressing", 44, 0, 4, 3], ["Plain Soft Tortillas 6 Pc Xl", 181, 4.5, 31.8, 3.7], ["Gourmet Beef Pastrami new york style", 56, 11, 1, 1], ["Lightly seasoned wedges", 135, 3, 21, 4], ["Tikka masala paste", 51.6, 1, 3.9, 3.6], ["peri peri sauce medium", 10, 0, 0, 1], ["Tortilaa", 124, 3, 20, 4], ["Pomelo", 231.5, 4.5, 58.5, 0]];
+  ["موزاريلا لايت", 107, 14, 2, 5], ["Light Gouda cheese", 57, 8, 0, 3], ["shredded mozzarella cheese (lite)", 153, 16, 0, 10], ["light creamy ranch dressing", 44, 0, 4, 3], ["Plain Soft Tortillas 6 Pc Xl", 181, 4.5, 31.8, 3.7], ["Gourmet Beef Pastrami new york style", 56, 11, 1, 1], ["Lightly seasoned wedges", 135, 3, 21, 4], ["Tikka masala paste", 51.6, 1, 3.9, 3.6], ["peri peri sauce medium", 10, 0, 0, 1], ["Tortilaa", 124, 3, 20, 4], ["Pomelo", 231.5, 4.5, 58.5, 0], ["Sambousa Feta with ment", 60, 4, 3, 4]];
 // هذي ما تنضاف لحالها: رقمها ما طابق الملصق، أو نفس الصنف مكتوب مرتين، أو مو أكلة
-const UNSURE = [/^quick add/i, /260g/i, /^diet care - sambousa/i, /correct 26/i, /^nando's peri-peri grocery/i];
+const UNSURE = [/^quick add/i, /260g/i, /correct 26/i, /^nando's peri-peri grocery/i];
 const SORT_ = [["sauce", /sauce|dressing|paste|pesto|بيستو|صلص|صوص|فول|حمص/i], ["bread", /tort|toast|roll|bread|bun|wrap|توست|خبز|صمون|تورتيلا/i], ["dairy", /chees|mozz|gouda|hallo|lab?neh|milk|egg|جبن|حلوم|موزار|لبن|حليب|بيض/i], ["meal", /wedge|samb|سمبوس|بطاط/i], ["meat", /beef|chick|lamb|steak|salmon|turkey|pastrami|pepperoni|دجاج|لحم|برقر|سمك/i], ["fruit", /pomelo|apple|banana|موز|تفاح/i], ["grain", /rice|عيش|رز/i]];
 // مرة وحدة: كل مكوّن سجله داخل وجباته وما هو محفوظ لحاله ينضاف لقائمته، باسمه وأرقامه حرفياً
 function partsIn() {
   const M = ["k", "p", "c", "f"], own = mine("f-").filter(x => !x.items), got = new Map(), jobs = [], dishes = [...mine("f-"), ...mine("r-")].filter(x => x.items?.length);
   const proved = x => PROVED.some(([n, ...v]) => (x.n === n || x.n.endsWith(" - " + n)) && M.every((m, i) => x[m] != null && r1(x[m]) === v[i]));
   for (const x of own) if (x.v == null && proved(x)) jobs.push(["f-" + x.id.slice(2), { v: 1 }]);
-  if (dishes.length && !docs.places?.parts) {
+  const step = docs.places?.parts || 0;
+  if (dishes.length && step < 2) {
     for (const d of dishes) for (const i of d.items) {
-      const x = renew(clean(i)), full = String(x.n || ""), [b0, n0] = full.split(" - ").map(t => t.trim()), cut = n0 && (norm(b0) === norm(n0) || !SORT_.some(([, r]) => r.test(b0))), b = cut ? b0 : "", n = cut ? full.slice(full.indexOf(" - ") + 3).trim() : full;   // اللي قبل الشرطة ماركة، إلا إذا فيه اسم الأكل نفسه
+      if (step && !/sambousa/i.test(i.n)) continue; const x = renew(clean(i)), full = String(x.n || ""), [b0, n0] = full.split(" - ").map(t => t.trim()), cut = n0 && (norm(b0) === norm(n0) || !SORT_.some(([, r]) => r.test(b0))), b = cut ? b0 : "", n = cut ? full.slice(full.indexOf(" - ") + 3).trim() : full;   // اللي قبل الشرطة ماركة، إلا إذا فيه اسم الأكل نفسه
       if (!n || M.some(m => x[m] == null) || UNSURE.some(r => r.test(full)) || Math.abs(4 * x.p + 4 * x.c + 9 * x.f - x.k) > Math.max(8, .12 * x.k)) continue;
       if (own.some(o => norm(o.n) === norm(n) || norm(o.n) === norm(full) || M.every(m => o[m] === x[m]) && (o.g || 0) === x.g)) continue;   // عنده نفسه
       const k = norm(full), was = got.get(k); if (was && was.g >= x.g) continue;
       got.set(k, { n, ...(b && norm(b) !== norm(n) && { b }), u: x.u, g: x.g, ...Object.fromEntries(M.map(m => [m, r1(x[m])])), ...(/^pick$/i.test(b) ? { w: "out", s: "Pick" } : { w: "shop", s: SORT_.find(([, r]) => r.test(full))?.[0] || "snack" }) });
     }
     for (const x of got.values()) jobs.push(["f-" + uid(), { ...x, ...(proved(x) && { v: 1 }) }]);
-    jobs.push(["places", { parts: 1 }]);
+    jobs.push(["places", { parts: 2 }]);
   }
   if (jobs.length) Promise.all(jobs.map(([id, v]) => save(id, v))).then(ok => got.size && ok.every(Boolean) && toast(`انضاف ${got.size} من مكونات وجباتك لقائمتك`));
 }
@@ -234,7 +235,7 @@ const placeOpts = w => `${w ? "" : `<option value="">ما حددته</option>`}$
 const edBtn = () => `<button type="button" class="${S.ed ? "pri" : "sec"} edb" data-a="edmode" aria-pressed="${!!S.ed}">${S.ed ? "خلصت" : "تعديل"}</button>`;
 const edHead = (w, x = "") => `<div class="head hist"><h2>${esc(PLACES[w])}</h2>${S.ed ? `<button type="button" class="ren" data-a="edplace" data-w="${w}" aria-label="غيّر اسم ${esc(PLACES[w])}">${svg("pen")}</button>` : ""}${edBtn()}${S.ed ? "" : x}</div>`;
 const newBtn = (k, m, c) => `<button type="button" class="${c}" data-a="${k === "home" ? "newmeal" : "newfood"}" data-w="${k}" ${m == null ? "" : `data-m="${m}"`} ${k === "out" ? 'data-u="وجبة"' : ""}>${{ home: "وجبة جديدة", shop: "صنف جديد", out: "وجبة مطعم جديدة" }[k]}</button>`;
-const br = x => x.b ? `<bdi>${esc(x.b)}</bdi>، ` : "", hay = x => norm(x.n + " " + (x.b || ""));   // b = الشركة
+const br = x => x.b ? `<bdi>${esc(x.b)}</bdi>، ` : "", hay = x => norm(x.n + " " + (x.b || "")), hayRaw = x => x.n + " " + (x.b || "");   // b = الشركة
 const foodRow = (f, a, extra = "") => `<button class="row" data-a="${a}" data-id="${esc(f.id)}" ${extra}><span>${esc(f.n)}<small>${br(f)}${esc(f.u)}</small></span><b>${r0(f.k)}</b></button>`;
 const fasting = () => {
   const F = docs.fast; if (!F?.start) return `<div class="acts">${[12, 14, 16].map(h => `<button class="sec" data-a="fast" data-n="${h}">ابدأ ${h} ساعة</button>`).join("")}</div>`;
@@ -388,7 +389,7 @@ const top_ = t => `<div class="head"><h2>${t}</h2><button class="txt" data-a="cl
 const inp = (id, l, v = "", x = 'inputmode="decimal"') => `<label>${l}<input id="${id}" value="${esc(v)}" ${x} autocomplete="off"></label>`;
 const findFood = id => [...FOODS, ...mine("f-")].find(f => f.id === id);
 function shelf_(q) {                   // قوائم البيت والجمعية والمطاعم، تتصفى مع البحث
-  const k = S.shelf || "home", hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
+  const k = S.shelf || "home", same_ = Db.finder(q), hit = x => !q || same_(hayRaw(x));
   if (k === "old") return past(-1).sort((a, b) => b.times - a.times).filter(hit).slice(0, 40).map(x => `<button class="row" data-a="name" data-sig="${esc(sig(x))}"><span>${esc(label(x))}<small>${esc(x.u)}</small></span><b>${r0(x.k)}</b></button>`).join("") || `<p class="mute">ما لقينا شي.</p>`;
   const L = [...mine("r-").map(x => ({ ...foodOf(x.id), id: x.id, w: x.w })), ...mine("f-")].filter(hit);
   return byPlace(L, k === "none" ? "" : k, q, x => `<div class="item"><button data-a="${S.ed ? "mend" : "open"}" data-k="pick" data-id="${esc(x.id)}"><b>${esc(x.n)}${tick(x)}</b><small>${br(x)}${r0(x.k)} سعرة، ${esc(unit(x))}</small></button>${S.ed ? "" : `<label class="move" title="انقلها">${svg("swap")}<select data-mv="${esc(x.id)}" aria-label="انقل ${esc(x.n)}">${placeOpts(placeOf(x))}</select></label>`}<button class="put" data-a="mend" data-k="pick" data-id="${esc(x.id)}" aria-label="عدّل ${esc(x.n)}">${svg("pen")}</button></div>`, 1) || `<p class="mute">${q ? "ما لقينا شي." : "ما فيه شي للحين."}</p>`;
@@ -828,25 +829,22 @@ const favHtml = m => { favs = favList(m); return `<div class="head hist"><h2>ا�
 const fetch_ = (k, id) => { if (k === "fav") return favs[id]; if (k === "in") { const [d, i] = id.split("/"), x = docs[d]?.items?.[i]; return x && { ...clean(x), q: 1 }; } if (k === "again") { const [d, x] = id.split("/"); const e = day(d).e.find(e => e.id === x); return e && renew(e); } const f = k === "pick" ? findFood(id) : docs[id]; return k === "putmeal" ? foodOf(id) : f && { ...f, src: id }; };
 const item = (f, a, tap = a) => S.ed ? `<div class="item"><button type="button" data-a="mend" data-k="${a}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة</small></button><button type="button" class="put" data-a="mend" data-k="${a}" data-id="${esc(f.id)}" aria-label="عدّل ${esc(f.n)}">${svg("pen")}</button></div>` : `<div class="item"><button type="button" data-a="${tap}" data-id="${esc(f.id)}"><b>${esc(f.n)}${tick(f)}</b><small>${br(f)}${r0(f.k * (f.q || 1))} سعرة، ${f.q && f.q !== 1 ? r1(f.q) + " × " : ""}${esc(unit(f))}</small></button>${starBtn(f.n, a, f.id)}<button type="button" class="put" data-a="put" data-k="${a}" data-id="${esc(f.id)}" aria-label="أضف ${esc(f.n)}">${svg("plus")}</button></div>`;
 // أصناف داخل وجباته وما هي محفوظة لحالها: تطلع بالبحث مع اسم وجبتها
-const ownNear = (x, q) => {              // محفوظ عنده بنفس الاسم أو نطقه أو لغته الثانية. والماركة تنحسب إذا كتب أولها، عشان «ميت» المطعم ما تجيب Let's Meat
-  if (x.items || /^وجبة/.test(x.u)) return false; const W = toks(q), is = (w, y) => alike(w, y) || y.startsWith(w), B = placeOf(x) === "out" ? [] : toks(x.b || ""), T = [...toks(x.n), ...(B.length && W.some(w => is(w, B[0])) ? B : [])];
-  return W.every(w => T.some(y => is(w, y)));
-};
+const ownNear = (x, f) => !x.items && !/^وجبة/.test(x.u) && f(hayRaw(x));   // محفوظ عنده بنفس المعنى، عربي أو إنجليزي
 function inside(q) {
-  const saved = mine("f-").filter(x => !x.items), own = saved.map(x => norm(x.n)), twin_ = x => saved.some(o => (o.g || 0) === (x.g || 0) && ["k", "p", "c", "f"].every(m => o[m] === x[m]) && ownNear(o, q)), seen = new Set(), W = q.split(/\s+/), out = [];
+  const saved = mine("f-").filter(x => !x.items), own = saved.map(x => norm(x.n)), twin_ = x => saved.some(o => (o.g || 0) === (x.g || 0) && ["k", "p", "c", "f"].every(m => o[m] === x[m]) && ownNear(o, f)), seen = new Set(), f = Db.finder(q), out = [];
   for (const d of [...mine("f-"), ...mine("r-")]) (d.items || []).forEach((x, i) => {
-    const n = norm(x.n || ""), T = toks(n); if (!n || x.k == null || seen.has(n) || own.some(o => n === o || n.endsWith(" - " + o)) || twin_(x) || !W.every(w => n.includes(w) || T.some(t => alike(w, t)))) return;
+    const n = norm(x.n || ""); if (!n || x.k == null || seen.has(n) || own.some(o => n === o || n.endsWith(" - " + o)) || twin_(x) || !f(x.n)) return;
     seen.add(n); out.push({ ...clean(x), q: 1, id: d.id + "/" + i, b: "من " + d.n });
   });
   return out.slice(0, 8);
 }
 function results() {
-  const key = x => norm(x.n) + r0(x.k), a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), hit = x => q.split(/\s+/).every(w => hay(x).includes(w));
+  const key = x => norm(x.n) + r0(x.k), a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), same_ = Db.finder(q), hit = x => !q || same_(hayRaw(x));
   const up = L => q ? sureUp(L) : L, saved = mine("r-").filter(hit).map(x => item({ ...x, u: x.items.length + " أصناف", k: total(x.items).k }, "putmeal")).join(""), F = up(mine("f-").filter(hit)), list = L => L.map(x => item(x, "pick")).join("");
   const head = (t, x = "") => `<div class="head hist"><h2>${t}</h2>${x}</div>`, none = t => `<p class="mute">${t}</p>`; let h, about = "";
   if (kind in PLACES) h = edHead(kind, newBtn(kind, a.m, "sec")) + (byPlace([...mine("r-").map(x => ({ ...x, u: x.items.length + " أصناف", k: total(x.items).k })), ...F].filter(hit), kind, q, x => item(x, x.id.startsWith("r-") ? "putmeal" : "pick")) || none(q ? "ما لقينا شي بهذا الاسم." : "ما فيه شي للحين."));
   else {
-    const near = q ? sureUp(mine("f-").filter(x => ownNear(x, q) && (sameFood(x.n, q) || !hit(x)))).slice(0, 5) : [], H = up(history_().filter(x => hit(x) && !near.some(y => key(y) === key(x)))), had = new Set([...H, ...near].map(key)), fresh = x => !had.has(key(x));
+    const near = q ? sureUp(mine("f-").filter(x => ownNear(x, same_))).slice(0, 6) : [], H = up(history_().filter(x => hit(x) && !near.some(y => key(y) === key(x)))), had = new Set([...H, ...near].map(key)), fresh = x => !had.has(key(x));
     h = q ? `<div style="height:18px"></div>${near.length ? list(near) : ""}<div id="menu"></div>` : favHtml(a.m) + head("السجل", edBtn() + `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
     if (q || !H.length) h += saved + list(F.filter(fresh));
     if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) about = head("قيم تقريبية") + list(B); }
@@ -895,7 +893,7 @@ function dbShow() {                      // قسمين منفصلين: المو�
   o.innerHTML = r.off ? dbOwn + `<p class="mute">البحث في قاعدة المنتجات يحتاج نت.</p>` : A + dbOwn + B || `<p class="mute">ما لقيناه في قاعدة المنتجات. صوّر باركوده أو ملصقه من «باركود».</p>`;
 }
 function partResults() {
-  const q = norm($("#ps").value.trim()), L = partList().filter(x => q.split(/\s+/).every(w => hay(x).includes(w))).slice(0, 60);
+  const q = norm($("#ps").value.trim()), same_ = Db.finder(q), L = partList().filter(x => !q || same_(hayRaw(x))).slice(0, 60);
   $("#pres").innerHTML = L.map(x => `<button type="button" class="part" data-a="partpick" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${br(x)}${esc(x.u)}</small></span><b>${r0(x.k)}</b></button>`).join("") || `<p class="mute">ما لقينا شي. اكتبه كصنف جديد.</p>`;
 }
 const partList = () => mine("f-").sort((a, b) => /^وجبة/.test(a.u) - /^وجبة/.test(b.u));
@@ -1236,7 +1234,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "f29f41abadd9"; let newer = false;
+const VER = "aeadfc1a1410"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
