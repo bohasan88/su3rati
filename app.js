@@ -72,8 +72,16 @@ function fixItems(x) {                  // وجبة داخلها صنف تصحح
   const items = x.items.map(i => { const F = FIXED.find(([n, was]) => oldNums({ ...i, n }, n, was) && (i.n === n || i.n.endsWith(" - " + n))); if (!F) return i; hit = 1; F[2].forEach((v, j) => d[j] += (v - F[1][j]) * (i.q ?? 1)); return { ...i, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3], ...resize(F) }; });
   return hit ? { items, ...(x.k != null && Object.fromEntries(["k", "p", "c", "f"].map((m, j) => [m, r1(x[m] + d[j])]))) } : null;
 }
+// وجبة بالسجل بدون أصنافها، وأرقامها (الماكروز ممكن مقرّبة) مجموع وجبته المحفوظة قبل التصحيح: تاخذ مجموعها الجديد
+function dishNew(e) {
+  if (!e || e.items) return null; const M = ["k", "p", "c", "f"];
+  for (const id of Object.keys(docs)) { const d = docs[id]; if (!id.startsWith("f-") || !d?.items || d.n !== e.n || (d.g || 0) !== (e.g || 0)) continue;
+    const was = M.map(m => d[m]); let hit = 0; for (const i of d.items) { const F = FIXED.find(([n, , now]) => (i.n === n || i.n.endsWith(" - " + n)) && oldNums({ ...i, n }, n, now)); if (F) { hit = 1; F[1].forEach((v, j) => was[j] += (v - F[2][j]) * (i.q ?? 1)); } }
+    if (hit && M.every((m, j) => Math.abs(e[m] - was[j]) < (j ? 1.01 : .16))) return Object.fromEntries(M.map(m => [m, d[m]])); }
+  return null;
+}
 // إضافة من السجل: تاخذ الرقم المصحح، واليوم القديم نفسه ما يتغير
-const renew = e => { const F = e && FIXED.find(([n, was]) => oldNums(e, n, was)); return F ? { ...e, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3], ...resize(F) } : { ...e, ...fixItems(e) }; };
+const renew = e => { const F = e && FIXED.find(([n, was]) => oldNums(e, n, was)); return F ? { ...e, k: F[2][0], p: F[2][1], c: F[2][2], f: F[2][3], ...resize(F) } : { ...e, ...(fixItems(e) || dishNew(e)) }; };
 function fixOld() {
   const old = oldNums, pin = {}, jobs = [];
   for (const [n, was, now, more] of FIXED) {
@@ -823,12 +831,12 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   balance: by("منيو Balance Kitchen الرسمي", "https://www.balancekw.com", "."), locarb: by("منيو LoCarb الرسمي", "https://order.locarbkw.com", "."), lineupfit: by("منيو LineUpFit الرسمي", "https://lineupfit.com", "."),
   jsmk: by("موقع JSMK الرسمي", "https://jismik.store", ". بدون الحليب والإضافات."), tryone: by("صفحة المنتج في City Hypermarket", "https://www.cityhyper.com/protein-energy-bars/", "، والسعرات من Lulu وطلبات. ما لقينا موقع رسمي، فقارنها بالملصق أول مرة."),
   kfm: by("موقع شركة المطاحن الكويتية", "https://www.kuwaitflourmills.com/Home/Products/ProductsDetail", ". الأصناف اللي الموقع ما كتب سعراتها، حسبناها من البروتين والكارب والدهون المكتوبة."), alalali: by("موقع العلالي الرسمي", "https://alalali.com/en/products-overview/", "."), kdd: by("متجر KDD الرسمي", "https://eshop.kddc.com/en/", "."), kdcow: by("متجر KDCow الرسمي", "https://order.kdcow.com", " وملصقات منتجاته."),
-  fdc: by("ملصق الشركة بقاعدة وزارة الزراعة الأمريكية", "https://fdc.nal.usda.gov", "، حسب الباركود."), mf: by("ملصقات موقع MF الرسمي", "https://mf-food.com.kw", "."), almarai: by("موقع المراعي الرسمي", "https://www.almarai.com/ar/brands", "."), lusine: by("موقع لوزين الرسمي (المراعي)", "https://www.almarai.com/ar/brands/lusine", "."), nada: by("موقع ندى الرسمي", "https://nada.com.sa/shop/", "."), baladna: by("موقع بلدنا الرسمي", "https://baladna.com/en/products", "، لكل 100."), puck: by("موقع Puck الرسمي", "https://www.puckarabia.com/en/products/", "، لكل 100 غ. الـ30 غ حصة شائعة لنوعه."),
+  fdc: by("ملصق الشركة بقاعدة وزارة الزراعة الأمريكية", "https://fdc.nal.usda.gov", "، حسب الباركود."), mf: by("ملصقات موقع MF الرسمي", "https://mf-food.com.kw", "."), almarai: by("موقع المراعي الرسمي", "https://www.almarai.com/ar/brands", "."), lusine: by("موقع لوزين الرسمي (المراعي)", "https://www.almarai.com/ar/brands/lusine", "."), nada: by("موقع ندى الرسمي", "https://nada.com.sa/shop/", "."), baladna: by("موقع بلدنا الرسمي", "https://baladna.com/en/products", "، لكل 100."), farmland: by("ملصق علبة فارملاند", "https://www.farmland-kw.com", "، لكل 100 غ. الـ30 غ حصة شائعة لنوعه."), puck: by("موقع Puck الرسمي", "https://www.puckarabia.com/en/products/", "، لكل 100 غ. الـ30 غ حصة شائعة لنوعه."),
   cantina: by("Nutrina، موزّعهم بالكويت", "https://shop.nutrinatrading.com/category/cantina-maria-products/", "، وحجم XL مطابق للملصق."),
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
-const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali cantina mf almarai lusine nada puck baladna fdc".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
+const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali cantina mf almarai lusine nada puck baladna farmland fdc".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
 const sure = f => f.v === 1 || TRUE_.has(f.src) && !f.odd, tick = f => sure(f) ? ` <i class="vok" role="img" aria-label="أرقام موثّقة" title="أرقام موثّقة">✓</i>` : "";
 const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
 const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
@@ -1198,7 +1206,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "5f30de56e063"; let newer = false;
+const VER = "fcb58e191061"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
