@@ -221,7 +221,9 @@ setInterval(() => { const x = $("#fast"); if (x && docs.fast?.start && !x.contai
 const NAMES = { c: "كارب", f: "دهون", p: "بروتين" };
 const line_ = (a, n, i, l, x = "") => `<button class="line2" data-a="${a}" data-n="${n}">${svg(i)}<span>${l}</span>${x ? `<small>${x}</small>` : ""}${svg("next")}</button>`;
 const dayNav = () => `<div class="daynav"><button data-a="go" data-n="-1" aria-label="اليوم السابق">${svg("prev")}</button><div class="date"><b>${dayTitle(S.date)}، ${longDay(S.date)}</b><input type="date" id="jump" value="${S.date}" aria-label="اختر تاريخ"></div><button data-a="go" data-n="1" aria-label="اليوم التالي">${svg("next")}</button></div>`;
-const eaten = (e, more) => `<div class="swipe"><button class="row" data-a="edit" data-id="${esc(e.id)}"><span>${esc(titled(e))}<small>${r1(e.q)} × ${esc(unit(e).replace(MARK, ""))}</small>${more ? `<small>كارب ${r1(e.c * e.q)}، دهون ${r1(e.f * e.q)}، بروتين ${r1(e.p * e.q)}</small>` : ""}</span><b>${r0(e.k * e.q)}</b></button></div>`;
+// ماكروز أكلة أو وجبة كاملة. اللي ماكروزها مو معروفة ما تنكتب صفر
+const macs = es => { const T = total(es); return `<small class="mcs">${MAC.map(k => { const no = es.filter(e => e[k] == null).length; return `<i style="color:var(--${k}t)">${NAMES[k]} <b>${no === es.length ? "؟" : r1(T[k]) + (no ? "+" : "")}</b></i>`; }).join("")}</small>`; };
+const eaten = e => `<div class="swipe"><button class="row" data-a="edit" data-id="${esc(e.id)}"><span>${esc(titled(e))}<small>${r1(e.q)} × ${esc(unit(e).replace(MARK, ""))}</small>${macs([e])}</span><b>${r0(e.k * e.q)}</b></button></div>`;
 const moved = x => `<div class="swipe"><button class="row" data-a="delmove" data-id="${esc(x.id)}" aria-label="احذف ${esc(x.n)}"><span>${esc(x.n)}<small>${r0(x.min)} دقيقة</small></span><b>${r0(x.k)}</b><small>حذف</small></button></div>`;
 const waterCard = D => { const G = goal(); return `<section class="tint" style="--mc:var(--m4)"><div class="head"><span class="chip">${svg("drop")}</span><h2>الماء</h2><b>${r0(D.w)} / ${r0(G.water)} مل</b></div><div class="glass"><i style="width:${Math.min(100, D.w / G.water * 100)}%"></i></div><div class="acts"><button class="sec" data-a="water" data-n="250">+250</button><button class="sec" data-a="water" data-n="500">+500</button><button class="sec" data-a="water" data-n="-250">-250</button></div></section>`; };
 const moveCard = D => `<section class="tint" style="--mc:var(--p)"><div class="head"><span class="chip">${svg("run")}</span><h2>التمارين</h2><b>${r0(D.x.reduce((s, x) => s + x.k, 0))}</b><button class="add" data-a="move" aria-label="أضف تمرين">${svg("plus")}</button></div>${D.x.map(moved).join("")}</section>`;
@@ -262,7 +264,7 @@ const views = {
     const D = day(S.date);
     return `<div class="head big2"><h2>الوجبات</h2><button class="txt" data-a="tab" data-n="diary">عرض اليوميات</button></div><div class="cols"><div>${ORDER.map(m => {
       const n = MEALS[m], es = D.e.filter(e => e.m === m), L = es.length ? null : lastMeal(m);
-      return `<section class="meal tint" style="--mc:var(--m${m})"><div class="head"><span class="chip">${svg("m" + m)}</span><h2>${n}</h2>${es.length ? `<b>${r0(total(es).k)}</b>` : ""}<button class="dots" data-a="dots" data-m="${m}" aria-label="خيارات ${n}">${svg("dots")}</button><button class="add" data-a="add" data-m="${m}" aria-label="أضف إلى ${n}">${svg("plus")}</button></div>
+      return `<section class="meal tint" style="--mc:var(--m${m})"><div class="head"><span class="chip">${svg("m" + m)}</span><h2>${n}</h2>${es.length ? `<b>${r0(total(es).k)}</b>` : ""}<button class="dots" data-a="dots" data-m="${m}" aria-label="خيارات ${n}">${svg("dots")}</button><button class="add" data-a="add" data-m="${m}" aria-label="أضف إلى ${n}">${svg("plus")}</button></div>${es.length ? macs(es) : ""}
 ${es.map(e => eaten(e)).join("")}${L ? `<div class="redo"><button data-a="redo" data-m="${m}"><b>${redoTitle(m, L.d)}</b><small>${esc(titled(L.es[0]))}${L.es.length > 1 ? ` و${L.es.length - 1} غيرها` : ""}</small></button><button class="again" data-a="redoall" data-m="${m}" aria-label="${redoTitle(m, L.d)}">${svg("plus")}</button></div>` : ""}</section>`;
     }).join("")}</div><div class="side">${moveCard(D)}${waterCard(D)}
 <section class="tint" style="--mc:var(--m2)"><div class="head"><span class="chip">${svg("scale")}</span><h2>الوزن</h2><b>${D.kg ? r1(D.kg) + " كغ" : ""}</b><button class="add" data-a="weigh" aria-label="${D.kg ? "عدّل الوزن" : "سجّل وزنك"}">${svg(D.kg ? "pen" : "plus")}</button></div></section>
@@ -271,7 +273,7 @@ ${docs.fast?.start ? `<section class="tint" style="--mc:var(--m0)"><div class="h
   diary() {
     const D = day(S.date), G = goal(), T = total(D.e), X = D.x.reduce((s, x) => s + x.k, 0), left = Math.round(roomOf(D) - T.k);
     return `${dayNav()}<div class="card"><h3>${left < 0 ? "السعرات الزايدة" : "السعرات الباقية"}</h3><div class="sumup"><p><b>${r0(G.cal)}</b>الهدف</p><i>−</i><p><b>${r0(T.k)}</b>الأكل</p><i>+</i><p><b>${r0(G.ex ? X : 0)}</b>التمارين</p><i>=</i><p class="${left < 0 ? "bad" : "res"}"><b>${r0(Math.abs(left))}</b>${left < 0 ? "زيادة" : "الباقي"}</p></div></div>
-<div class="cols"><div>${ORDER.map(m => { const es = D.e.filter(e => e.m === m); return `<section class="meal tint" style="--mc:var(--m${m})"><div class="head"><h2>${MEALS[m]}</h2><b>${r0(total(es).k)}</b><button class="dots" data-a="dots" data-m="${m}" aria-label="خيارات ${MEALS[m]}">${svg("dots")}</button></div>${es.map(e => eaten(e, 1)).join("")}<button class="txt" data-a="add" data-m="${m}">أضف أكل</button></section>`; }).join("")}</div>
+<div class="cols"><div>${ORDER.map(m => { const es = D.e.filter(e => e.m === m); return `<section class="meal tint" style="--mc:var(--m${m})"><div class="head"><h2>${MEALS[m]}</h2><b>${r0(total(es).k)}</b><button class="dots" data-a="dots" data-m="${m}" aria-label="خيارات ${MEALS[m]}">${svg("dots")}</button></div>${es.length ? macs(es) : ""}${es.map(e => eaten(e)).join("")}<button class="txt" data-a="add" data-m="${m}">أضف أكل</button></section>`; }).join("")}</div>
 <div class="side">${moveCard(D)}${waterCard(D)}<button class="pri wide" data-a="tab" data-n="nutri">تغذية اليوم</button></div></div>`;
   },
   more() {
@@ -1206,7 +1208,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "b1244089ffac"; let newer = false;
+const VER = "a2ffcdae4b2c"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
