@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const num = v => { const n = parseFloat(String(v ?? "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫,]/g, ".")); return isFinite(n) && n > 0 ? n : 0; };
 const r0 = n => Math.round(n).toLocaleString("en"), r1 = n => +(+n).toFixed(1);
+const ML = /(^|[\s\d])مل(?![\u0621-\u064A])/;      // «مل» كوحدة، مو داخل كلمة «كاملة»
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const today = () => iso(new Date());
 const shift = (s, n) => { const [y, m, d] = s.split("-").map(Number); return iso(new Date(y, m - 1, d + n)); };
@@ -508,7 +509,7 @@ const fit = (f, un) => f.alt && (un === "g") !== (f.g === 100) ? { ...f, ...f.al
 const servG = f => { const s = fit(f, "s"); return s.g && (s.g !== 100 || /^حصة/.test(s.u || "")) ? s.g : 0; };
 /* سطر «حجم الحصة»: وزنها مكتوب جاهز من الملصق ويقدر يغيّره، وجنبه − و + لعدد الحصص. a.size = الحجم اللي كتبه بيده.
    الحصة الأصلية تستعمل أرقام الملصق نفسها، وأي حجم ثاني ينحسب بالغرام */
-const servRow = f => { const G = servG(f) || f.g || 0, v = S.dlg?.a.size || G, ml = /مل/.test(fit(f, "s").u || ""), btn = (n, l, c) => `<button type="button" class="opt" data-a="serve" data-v="${n}" aria-label="${l}">${c}</button>`;
+const servRow = f => { const G = servG(f) || f.g || 0, v = S.dlg?.a.size || G, ml = ML.test(fit(f, "s").u || ""), btn = (n, l, c) => `<button type="button" class="opt" data-a="serve" data-v="${n}" aria-label="${l}">${c}</button>`;
   return `<div class="svl"><div><${G ? 'label for="sz"' : "span"}>${G && !servG(f) && fit(f, "s").g === 100 ? "الوزن" : "حجم الحصة"}</${G ? "label" : "span"}><span class="svr">${G ? `<input id="sz" value="${r1(v)}" data-g="${G}" inputmode="decimal" autocomplete="off"><i>${ml ? "مل" : "غ"}</i>` : `<b>${esc((f.u || "حصة").replace(MARK, ""))}</b>`}</span><span class="svn" role="group" aria-label="عدد الحصص">${btn(-1, "نقّص حصة", "−")}<output id="svn"></output>${btn(1, "زيد حصة", "+")}</span></div><small id="svi"></small></div>`; };
 const servOf = () => { const { name, a } = S.dlg; return name === "amount" ? a.f : name === "part" ? a.x : ownFood(a) ? lookBase(a) : { ...sums(a), u: a.u, g: a.g }; };
 const GUESS = /^حصة (شائعة|تقديرية)/;      // تخمين قديم، ما عاد نحطه. باقي هنا عشان ننظف المحفوظ
@@ -531,7 +532,7 @@ const sizeNow = () => num($("#sz")?.value) || S.dlg.a.size || +$("#sz")?.dataset
 const servN = G => { const b = qtyBox(), v = num(b.i.value) || 0; return !G || $("#pq") && !S.dlg.a.x.g ? v : (b.g ? v : v * $("#sz").dataset.g) / G; };      // كم حصة مختار الحين
 function servLive() {                   // عدد الحصص وأرقام الحصة الوحدة
   const G = sizeNow(), o = +$("#sz")?.dataset.g, f = servOf(), s = fit(f, G === o ? "s" : "g"), z = G && G !== o ? G / s.g : 1, m = k => s[k] == null ? "؟" : r1(s[k] * z);
-  $("#svn").textContent = +servN(G).toFixed(2); $("#svi").textContent = `${servG(f) || !G ? "الحصة الوحدة" : `كل ${r1(G)} ${/مل/.test(s.u || "") ? "مل" : "غ"}`}: ${r0(s.k * z)} سعرة، بروتين ${m("p")}، كارب ${m("c")}، دهون ${m("f")}`;
+  $("#svn").textContent = +servN(G).toFixed(2); $("#svi").textContent = `${servG(f) || !G ? "الحصة الوحدة" : `كل ${r1(G)} ${ML.test(s.u || "") ? "مل" : "غ"}`}: ${r0(s.k * z)} سعرة، بروتين ${m("p")}، كارب ${m("c")}، دهون ${m("f")}`;
 }
 function setServ(n) {                   // نحط n حصة: بالحصة إذا حجمها مثل الملصق، وإلا بالغرام
   const G = sizeNow(), own = !G || G === +$("#sz").dataset.g; setUn(own ? "s" : "g"); const b = qtyBox(); b.i.value = G && (b.g || !own) ? r1(n * G) : n; if ($("#pq")) scalePart(); live();
@@ -861,7 +862,7 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   jsmk: by("موقع JSMK الرسمي", "https://jismik.store", ". بدون الحليب والإضافات."), tryone: by("صفحة المنتج في City Hypermarket", "https://www.cityhyper.com/protein-energy-bars/", "، والسعرات من Lulu وطلبات. ما لقينا موقع رسمي، فقارنها بالملصق أول مرة."),
   kfm: by("موقع شركة المطاحن الكويتية", "https://www.kuwaitflourmills.com/Home/Products/ProductsDetail", ". الأصناف اللي الموقع ما كتب سعراتها، حسبناها من البروتين والكارب والدهون المكتوبة."), alalali: by("موقع العلالي الرسمي", "https://alalali.com/en/products-overview/", "."), kdd: by("متجر KDD الرسمي", "https://eshop.kddc.com/en/", "."), kdcow: by("متجر KDCow الرسمي", "https://order.kdcow.com", " وملصقات منتجاته."),
   fdc: by("ملصق الشركة بقاعدة وزارة الزراعة الأمريكية", "https://fdc.nal.usda.gov", "، حسب الباركود."), mf: by("ملصقات موقع MF الرسمي", "https://mf-food.com.kw", "."), almarai: by("موقع المراعي الرسمي", "https://www.almarai.com/ar/brands", "."), lusine: by("موقع لوزين الرسمي (المراعي)", "https://www.almarai.com/ar/brands/lusine", "."), nada: by("موقع ندى الرسمي", "https://nada.com.sa/shop/", "."), baladna: by("موقع بلدنا الرسمي", "https://baladna.com/en/products", "، لكل 100."), farmmfp: by("ماي فتنس بال", "https://www.myfitnesspal.com", "، وعليها علامة التوثيق عندهم، مو من ملصق العلبة."), farmland: by("ملصق علبة فارملاند", "https://www.farmland-kw.com", "، لكل 100 غ."), puck: by("موقع Puck الرسمي", "https://www.puckarabia.com/en/products/", "، لكل 100 غ."),
-  prolife: by("ملصق كيس برولايف", "https://prolifesnacks.com", "، من صورته اللي أرسلتها."),
+  prolife: by("ملصقات أكياس برولايف", "https://prolifesnacks.com", "."), prolifescan: by("مسح ملصق في Open Food Facts", "https://world.openfoodfacts.org/product/6277000103886", "، بدون صورة، فقارنها بالكيس أول مرة."),
   orea: by("ملصق كيس أوريا", "https://world.openfoodfacts.org/brand/orea", "، من صورته في Open Food Facts."), oreascan: by("مسح ملصق في Open Food Facts", "https://world.openfoodfacts.org/product/2341082040170", "، بدون صورة، فقارنها بالكيس أول مرة."),
   cantina: by("Nutrina، موزّعهم بالكويت", "https://shop.nutrinatrading.com/category/cantina-maria-products/", "، وحجم XL مطابق للملصق."),
   mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.",
@@ -1059,7 +1060,7 @@ let turning = 0;      // الصفحة تنرسم من جديد مع كل حرف�
 document.addEventListener("focusout", e => {  // صنفه ما له حصة معروفة أو حصته الشائعة بس: نحفظ له الحجم اللي كتبه للمرات الجاية
   const a = S.dlg?.a; if (e.target.id !== "sz" || turning || !a?.size || S.dlg.name !== "look" || !ownFood(a)) return; const x = docs[a.src], v = num(e.target.value); if (!(v > 0 && v !== 100) || !x || x.items) return;
   const h = fit(x, "g"), s = fit(x, "s"), typ = GUESS.test(s.u || ""); if (h.g !== 100 || !typ && (x.alt || servG(x)) || typ && v === s.g) return;
-  save(a.src, { ...baseOf(h), alt: { u: `حصة ${r1(v)} ${/مل/.test(h.u || "") ? "مل" : "غ"}`, g: v, ...Object.fromEntries(["k", "p", "c", "f"].map(k => [k, h[k] == null ? null : r1(h[k] * v / 100)])) } });
+  save(a.src, { ...baseOf(h), alt: { u: `حصة ${r1(v)} ${ML.test(h.u || "") ? "مل" : "غ"}`, g: v, ...Object.fromEntries(["k", "p", "c", "f"].map(k => [k, h[k] == null ? null : r1(h[k] * v / 100)])) } });
 });
 document.addEventListener("input", e => { const i = e.target.id; if (i === "q") results(); else if (i === "fs") $("#fres").innerHTML = shelf_(norm(e.target.value.trim())); else if (i === "ps") partResults(); else { if (i === "pq") scalePart(); if (/^p[kpcf]$/.test(i)) e.target.dataset.typed = 1; live(); } });
 const typed = () => S.dlg.a.items.map((x, i) => x.f ? x : { ...x, k: num($("#vk" + i).value) });
@@ -1237,7 +1238,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "85a08da3994d"; let newer = false;
+const VER = "207083367dda"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
