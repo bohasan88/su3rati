@@ -599,8 +599,8 @@ ${fixed ? "" : `<p class="mute" style="margin-block:4px 8px">${whole ? "القي
   },
   voice(a) {                           // ضغطة وحدة: يسمع، ولما تسكت تطلع النتيجة
     const it = a.items, box = `<form id="voice" ${it || Rec && !a.photo ? "hidden" : ""}><label>اكتب اللي أكلته<textarea id="vt" rows="2" placeholder="مثال: Chicken Wrap و 2 توست">${esc(a.t || "")}</textarea></label><div class="acts"><button class="pri" id="vgo">طلّع النتيجة</button></div></form>`;
-    const chip = (f, i, j, x) => `<button type="button" class="opt" data-a="vpick" data-n="${i}" data-j="${j}" aria-pressed="${x.f === f}">${esc(f.n)}<small>${r0(f.k)} سعرة / ${esc(f.u)}${f.about ? "، تقريبي" : ""}</small></button>`;
-    return top_(a.photo ? "وجبتك من الصورة" : "سجّل بالصوت") + (it ? `${a.t ? `<p class="heard">سمعت: <bdi dir="rtl">${esc(a.t)}</bdi></p>` : ""}<p id="vOut" class="mute" role="status">${a.photo ? "راجع الأصناف والكميات." : ""}</p><form id="vadd">${it.map((x, i) => `<div class="row"><span><bdi>${esc(x.f ? x.f.n : x.said)}</bdi><small>${x.f ? `${x.g ? r1(x.g) + " غ" : `${r1(x.q)} × ${esc(x.f.u)}`}${x.f.about ? "، قيمة تقريبية" : ""}` : x.k ? "سعرات خاصة" : x.opts?.length ? "أي وحدة تقصد؟" : "ما لقيناها، اكتب سعراتها"}</small></span>${x.f ? `<b>${r0((x.g ? byG(x.f, x.g).f : x.f).k * x.q)}</b>` : `<input id="vk${i}" class="mini" inputmode="decimal" placeholder="سعرات" value="${esc(x.k || "")}" aria-label="سعرات ${esc(x.said)}">`}<button type="button" class="txt" data-a="vdel" data-n="${i}" aria-label="احذف ${esc(x.f ? x.f.n : x.said)}">حذف</button></div>${x.opts?.length > (x.f ? 1 : 0) ? `<div class="opts">${x.opts.map((f, j) => chip(f, i, j, x)).join("")}</div>` : ""}`).join("") || `<p class="mute">ما فهمت أكل من الكلام. اضغط المايك وقلها مرة ثانية.</p>`}${it.length ? `<div class="form" style="margin-top:14px">${mealSel(a.m)}</div><div class="acts"><button class="pri">${it.length > 1 ? "أضف الكل" : "أضف"}</button>${Rec && !a.photo ? `<button type="button" class="sec" data-a="mic">زيد بالصوت</button>` : ""}</div>` : ""}</form>${it.length || !Rec || a.photo ? "" : `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button>`}` : `${Rec && !a.photo ? `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button><p id="vLive" class="live" dir="rtl"></p>` : ""}<p id="vOut" class="mute mid" role="status">${a.photo ? "" : Rec ? "اضغط المايك وقل أكلك." : MICOFF}</p>`) + box + (Rec && !a.photo ? `<button type="button" class="sec wide" data-a="micen">${it ? "أعيدها بالإنجليزي" : "بتكلم إنجليزي"}</button>` : "") + (it || Rec && !a.photo ? `<button type="button" class="txt mid" data-a="vtype">${it ? "عدّل الكلام" : "اكتبها بدل الصوت"}</button>` : "");
+    const chip = (f, i, j, x) => `<button type="button" class="opt" data-a="vpick" data-n="${i}" data-j="${j}" aria-pressed="${x.f === f}">${esc(f.n)}<small>${r0(f.k)} سعرة / ${esc(f.u)}</small></button>`;
+    return top_(a.photo ? "وجبتك من الصورة" : "سجّل بالصوت") + (it ? `${a.t ? `<p class="heard">سمعت: <bdi dir="rtl">${esc(a.t)}</bdi></p>` : ""}<p id="vOut" class="mute" role="status">${a.photo ? "راجع الأصناف والكميات." : ""}</p><form id="vadd">${it.map((x, i) => `<div class="row"><span><bdi>${esc(x.f ? x.f.n : x.said)}</bdi><small>${x.f ? `${x.g ? r1(x.g) + " غ" : `${r1(x.q)} × ${esc(x.f.u)}`}` : x.k ? "سعرات خاصة" : x.opts?.length ? "أي وحدة تقصد؟" : "ما لقيناها، اكتب سعراتها"}</small></span>${x.f ? `<b>${r0((x.g ? byG(x.f, x.g).f : x.f).k * x.q)}</b>` : `<input id="vk${i}" class="mini" inputmode="decimal" placeholder="سعرات" value="${esc(x.k || "")}" aria-label="سعرات ${esc(x.said)}">`}<button type="button" class="txt" data-a="vdel" data-n="${i}" aria-label="احذف ${esc(x.f ? x.f.n : x.said)}">حذف</button></div>${x.opts?.length > (x.f ? 1 : 0) ? `<div class="opts">${x.opts.map((f, j) => chip(f, i, j, x)).join("")}</div>` : ""}`).join("") || `<p class="mute">ما فهمت أكل من الكلام. اضغط المايك وقلها مرة ثانية.</p>`}${it.length ? `<div class="form" style="margin-top:14px">${mealSel(a.m)}</div><div class="acts"><button class="pri">${it.length > 1 ? "أضف الكل" : "أضف"}</button>${Rec && !a.photo ? `<button type="button" class="sec" data-a="mic">زيد بالصوت</button>` : ""}</div>` : ""}</form>${it.length || !Rec || a.photo ? "" : `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button>`}` : `${Rec && !a.photo ? `<button type="button" class="bigmic" id="mic" data-a="mic" aria-label="تكلم">${svg("mic")}</button><p id="vLive" class="live" dir="rtl"></p>` : ""}<p id="vOut" class="mute mid" role="status">${a.photo ? "" : Rec ? "اضغط المايك وقل أكلك." : MICOFF}</p>`) + box + (Rec && !a.photo ? `<button type="button" class="sec wide" data-a="micen">${it ? "أعيدها بالإنجليزي" : "بتكلم إنجليزي"}</button>` : "") + (it || Rec && !a.photo ? `<button type="button" class="txt mid" data-a="vtype">${it ? "عدّل الكلام" : "اكتبها بدل الصوت"}</button>` : "");
   },
   move() {
     return top_("أضف تمرين") + `<form id="move"><div class="form"><label>التمرين<select id="mv">${MOVES.map((m, i) => `<option value="${i}">${m[0]}</option>`).join("")}</select></label>${inp("mmin", "المدة (دقيقة)", 30)}${inp("mk", "السعرات (اتركها للتقدير)")}</div><p class="tot" id="mt"></p><p class="mute">تقدير حسب وزنك، والرقم الفعلي يختلف.</p><div class="acts"><button class="pri">أضف</button></div></form>`;
@@ -685,16 +685,16 @@ function mic(en) {
 }
 const LATIN = s => /[a-z]/i.test(s) && !/[\u0600-\u06FF]/.test(s);
 function fitted(x) {                    // الوزن على وزن الحصة، واسم الأكلة العامة بنفس لغة كلامه
-  const { k = 0, g = 0 } = x; let { f, said, opts = [], q } = x; if (LATIN(said)) opts = opts.map(z => z.about ? { ...z, n: FOODS_EN[+z.id.slice(1)] || z.n } : z);
-  if (g && f && !f.g) { opts = opts.filter(z => z.g); const own = opts.filter(z => !z.about); f = own.length === 1 ? own[0] : null; }
+  const { k = 0, g = 0 } = x; let { f, said, opts = [], q } = x;
+  if (g && f && !f.g) { opts = opts.filter(z => z.g); f = opts.length === 1 ? opts[0] : null; }
   if (g && !f) said += ` ${r1(g)} غ`; return { said, opts, f, k, g, q: g && f ? byG(f, g).q : g ? 1 : q || 1 };
 }
 async function heard(T, a) {            // T: احتمالات السمّاع لنفس الكلام
-  $("#mic")?.classList.remove("on"); $("#vOut").textContent = "أدوّر أرقامها..."; const L = choices(), r = Speech.best(T, L, FOODS);
+  $("#mic")?.classList.remove("on"); $("#vOut").textContent = "أدوّر أرقامها..."; const L = choices(), r = Speech.best(T, L, FOODS); r.items.forEach(x => { x.opts = (x.opts || []).filter(o => !o.about); });      // القيم التقريبية نستعمل أسماءها لفهم الكلام بس، وما نعرضها
   for (let i = 0; i + 1 < r.items.length; i++) { const [x, y] = r.items.slice(i, i + 2), w = x.said?.split(" ").at(-1), v = y.said?.split(" ")[0];   // «Salt and Vinegar» نكهة وحدة مو صنفين
     if (x.f || y.f || x.k || y.k || y.g || !LATIN(w + v) || !new RegExp(`${w} (and|&) ${v}`, "i").test(r.text)) continue;
     const z = await Promise.race([Db.find(x.said + " " + y.said, 4), new Promise(no => setTimeout(no, 5000))]).catch(() => null); if (z && !z.part && new RegExp(`${w}s? *(&|and|n) *${v}`, "i").test(z.items[0]?.n)) r.items.splice(i--, 2, { ...x, said: `${x.said} & ${y.said}`, opts: [] }); }
-  await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), W = z.local.slice(0, 3), G = [...W, ...z.foods.slice(0, W.length ? 1 : 2)], P = z.part && G.length ? [] : z.items; x.opts = [...x.opts.filter(o => !o.about || !G.length), ...sureUp([...G, ...P])].slice(0, 9); const was = x.said; x.said = Speech.spell(was, z.items.map(f => f.n)); r.text = Speech.spell(r.text, z.items.map(f => f.n)); } catch { } }));
+  await Promise.all(r.items.filter(x => !x.f && !x.k).map(async x => { try { const z = await Promise.race([Db.find(x.said, 4), new Promise((_, no) => setTimeout(no, 7000))]), W = z.local.slice(0, 3), G = [...W, ...z.foods.slice(0, W.length ? 1 : 2)], P = z.part && G.length ? [] : z.items; x.opts = [...x.opts, ...sureUp([...G, ...P])].slice(0, 9); const was = x.said; x.said = Speech.spell(was, z.items.map(f => f.n)); r.text = Speech.spell(r.text, z.items.map(f => f.n)); } catch { } }));
   let items = r.items.map(fitted);
   if (asks && items.some(x => !x.f && !x.k)) try { const v = await understand(T[0], L); if (v.length && v.filter(x => x.f).length > items.filter(x => x.f).length) items = v.map(x => ({ q: 1, ...x, said: x.said || x.f.n })); } catch { }
   if (S.dlg?.a === a) open_("voice", { m: a.m, t: [a.was, r.text].filter(Boolean).join("، "), items: [...(a.keep || []), ...items], base: a.keep, was0: a.was });
@@ -843,15 +843,14 @@ function inside(q) {
 function results() {
   const key = x => norm(x.n) + r0(x.k), a = S.dlg.a, kind = a.kind || "all", q = norm($("#q").value.trim()), same_ = Db.finder(q), hit = x => !q || same_(hayRaw(x));
   const up = L => q ? sureUp(L) : L, saved = mine("r-").filter(hit).map(x => item({ ...x, u: x.items.length + " أصناف", k: total(x.items).k }, "putmeal")).join(""), F = up(mine("f-").filter(hit)), list = L => L.map(x => item(x, "pick")).join("");
-  const head = (t, x = "") => `<div class="head hist"><h2>${t}</h2>${x}</div>`, none = t => `<p class="mute">${t}</p>`; let h, about = "";
+  const head = (t, x = "") => `<div class="head hist"><h2>${t}</h2>${x}</div>`, none = t => `<p class="mute">${t}</p>`; let h;
   if (kind in PLACES) h = edHead(kind, newBtn(kind, a.m, "sec")) + (byPlace([...mine("r-").map(x => ({ ...x, u: x.items.length + " أصناف", k: total(x.items).k })), ...F].filter(hit), kind, q, x => item(x, x.id.startsWith("r-") ? "putmeal" : "pick")) || none(q ? "ما لقينا شي بهذا الاسم." : "ما فيه شي للحين."));
   else {
     const near = q ? sureUp(mine("f-").filter(x => ownNear(x, same_))).slice(0, 6) : [], H = up(history_().filter(x => hit(x) && !near.some(y => key(y) === key(x)))), had = new Set([...H, ...near].map(key)), fresh = x => !had.has(key(x));
     h = q ? `<div style="height:18px"></div>${near.length ? list(near) : ""}<div id="menu"></div>` : favHtml(a.m) + head("السجل", edBtn() + `<button type="button" class="sec" data-a="sort">${S.sort === "often" ? "الأكثر" : "الأحدث"}</button>`); h += H.slice(0, 40).map(x => item(x, "again")).join("");
     if (q || !H.length) h += saved + list(F.filter(fresh));
-    if (q) { const B = FOODS.filter(x => hit(x) && fresh(x)); if (B.length) about = head("قيم تقريبية") + list(B); }
   }
-  dbOwn = ""; if (q) { const I = inside(q); if (I.length) dbOwn = head("داخل وجباتك") + I.map(x => item(x, "in")).join(""); dbOwn += about; }   // بعد الموثوق
+  dbOwn = ""; if (q) { const I = inside(q); if (I.length) dbOwn = head("داخل وجباتك") + I.map(x => item(x, "in")).join(""); }
   if (q) h += `<div id="dbres"></div><button type="button" class="sec" style="margin-top:16px" data-a="newfood" data-m="${a.m}">ما لقيتها؟ أضفها كأكلة جديدة</button>`;
   $("#res").innerHTML = h; clearTimeout(dbWait); if (q.length > 1) { const t = $("#q").value; if (dbLast?.q === t) dbShow(); else { $("#dbres").innerHTML = `<p class="mute" role="status">أدوّر في قاعدة المنتجات...</p>` + dbOwn; dbWait = setTimeout(() => dbFind(t), 350); } }
 }
@@ -1238,7 +1237,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "4183ba73740c"; let newer = false;
+const VER = "85a08da3994d"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
@@ -1293,6 +1292,12 @@ const appBox = () => !APK_READY || App || !/Android/i.test(navigator.userAgent) 
 new ResizeObserver(charts).observe($("#main"));
 const fields = () => Object.fromEntries([...document.querySelectorAll("#dlg input[id]:not([type=file]),#dlg textarea,#dlg select,#main input[id]:not([type=file]),#main select")].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]));
 // اختصارات أيقونة التطبيق (manifest.json): ?go=scan يفتح الباركود على طول
+// ?put=باركود&m=وجبة يفتح شاشة إضافة الصنف جاهزة، وما ينضاف إلا إذا ضغط «أضف»
+async function putLink() {
+  const P = new URLSearchParams(location.search), c = P.get("put"), m = +P.get("m"); if (!web || !/^\d{8,14}$/.test(c || "")) return;
+  history.replaceState(null, "", location.pathname); const f = await Db.code(c).catch(() => null); if (!f) return toast("ما قدرنا نفتح الصنف. جرّب الرابط مرة ثانية.");
+  open_("amount", { m: MEALS[m] ? m : nowMeal(), f, bc: c });
+}
 function shortcut() {
   const go = web && new URLSearchParams(location.search).get("go"); if (!go) return; history.replaceState(null, "", location.pathname);
   if (["add", "scan", "voice", "quick"].includes(go)) act[go]({ m: nowMeal() });
@@ -1300,7 +1305,7 @@ function shortcut() {
 const start = d => {
   if (d?.S) S = { ...S, ...d.S }; render(true); if (S.dlg) { open_(S.dlg.name, S.dlg.a); if (S.dlg.name === "scan") camera(); }
   const put = () => { for (const [i, v] of Object.entries(d?.v || {})) { const x = document.getElementById(i); if (x) x.type === "checkbox" ? x.checked = v : x.value = v; } if ($("#q")) results(); live(); };
-  put(); connect().then(async () => { if (local) put(); await fromApp(); shortcut(); });
+  put(); connect().then(async () => { if (local) put(); await fromApp(); shortcut(); putLink(); });
 };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, v: fields() }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
