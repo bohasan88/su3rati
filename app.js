@@ -1235,7 +1235,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "8da7e19ad94a"; let newer = false;
+const VER = "e5f0796465d4"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();

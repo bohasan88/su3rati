@@ -513,7 +513,7 @@ fulfil=فولفيل
 nano=نانو
 kfm=مطاحن مطاحن_الكويتيه flour_mill kuwait_flour_mill kuwait_flour_mill_bakery
 orea=اوريا`;
-// البحث في قاعدة المنتجات: db/t فهرس الكلمات، db/r المنتجات، db/c الباركود، db/f أكل عام، db/kw20 مطاعم الكويت، db/v مفردات
+// البحث في قاعدة المنتجات: db/t فهرس الكلمات، db/r المنتجات، db/c الباركود، db/f أكل عام، db/kw21 مطاعم الكويت، db/v مفردات
 const Db = (() => {
   const r1 = x => Math.round(x * 10) / 10, norm = s => toks(s).join(" ");
   const J = new Map(), get = f => { if (!J.has(f)) { J.set(f, fetch("db/" + f + ".json").then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { J.delete(f); throw e; })); if (J.size > 90) for (const k of J.keys()) if (/^(r2|t2|sv2)\//.test(k)) { J.delete(k); break; } } return J.get(f); };
@@ -569,7 +569,7 @@ const Db = (() => {
   // أرقام غلط في المصدر: توست البروتين قيم الشريحة (26 غ) مكتوبة كأنها لـ 100 غ، وتأكدنا من موقع المطاحن. وباقي الخبز ملصقه قديم أو قيم الحبة مكتوبة كأنها لـ 100 غ. وBAD قيمه ناقصة أو غلط وما ينعرض
   const FIX = { 6271003046195: [291.9, 24.62, 19.23, 10.38], 6271003042036: [268.5, 10.5, 48.75, 3.5], 6271003042029: [269, 10.67, 48.33, 3.667], 6271003044023: [268.8, 11.25, 47.5, 3.75], 6271003081011: [278.3, 9.733, 57.33, 1.12], 6271003045020: [294.7, 13.33, 55.83, 2] }, BAD = new Set(["6277000103398", "6277000008365", "0195403908104", "6287003210306"]);
   // منتجات صوّر صاحب التطبيق ملصقها: أرقام الملصق حرفياً للحصة ولكل 100 غ
-  const CORN = { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5, v: 1, alt: { u: "100 غ", g: 100, k: 82.4, p: 2.6, c: 15.5, f: 1.1 }, pk: "425 غ" }, MF = (n, g, k, p, c, f, a, pk) => ({ n: `Wrap Tortillas ${n} (MF)`, u: `حبة ${g} غ`, g, k, p, c, f, v: 1, alt: { u: "100 غ", g: 100, k: a[0], p: a[1], c: a[2], f: a[3] }, ...(pk && { pk: pk + " غ" }) }),   // ملصقات mf-food.com.kw الحالية. بالبحث تطلع من kw20، وهذي للباركود
+  const CORN = { u: "حصة 125 غ", g: 125, k: 100, p: 3, c: 19, f: 1.5, v: 1, alt: { u: "100 غ", g: 100, k: 82.4, p: 2.6, c: 15.5, f: 1.1 }, pk: "425 غ" }, MF = (n, g, k, p, c, f, a, pk) => ({ n: `Wrap Tortillas ${n} (MF)`, u: `حبة ${g} غ`, g, k, p, c, f, v: 1, alt: { u: "100 غ", g: 100, k: a[0], p: a[1], c: a[2], f: a[3] }, ...(pk && { pk: pk + " غ" }) }),   // ملصقات mf-food.com.kw الحالية. بالبحث تطلع من kw21، وهذي للباركود
     LABEL = { "0617950706328": CORN, "0617950703341": CORN, "15854546": MF("6 Pack 370 g", 62, 190, 5.3, 32.5, 3.7, [306.5, 8.5, 52.4, 6], 370), "6271100330364": MF("6 Pack", 65, 205, 5.1, 34.5, 5, [315.4, 7.8, 53.1, 7.7], 390), "6271100330371": MF("8 Pack", 40, 126, 3.1, 21.2, 3.1, [315, 7.8, 53, 7.8], 320), "6271100330678": MF("10 Pack", 26, 82, 2, 13.8, 2, [315.4, 7.7, 53.1, 7.7], 260), "6271100330494": MF("With Whole Wheat 8 Pack", 38, 118, 3.9, 20.4, 2.2, [310.5, 10.3, 53.7, 5.8]) };
   // x: صف المنتج. وآخر خانة z من db/sv: "الحصة|وزن العلبة" من الملصق أو موقع الشركة، وm بعد الرقم يعني مل. و1 بالآخر: أرقام الصف للحصة نفسها مو لـ 100 غ، وy مثلها بس استنتاج من سعرات نفس النوع، وx رقم ما يصير لنوعه
   // أول الخانة: = العبوة كلها حصة وحدة، ~ الحصة الشائعة لنفس النوع لأن المنتج ما كاتبها، ? مثلها بس أضعف، - ما له حصة معروفة
@@ -603,7 +603,7 @@ const Db = (() => {
   }
   // نسخ رفعها الناس لصنف عندنا موثوق منه بنفس الوزن: ما تطلع بالبحث. والرقم صفه في kw إذا أرقام العلبة نفسها، أو -1
   const same_ = (a, b) => { const x = toks(a), y = toks(b); return x.length === y.length && x.every(w => y.includes(w)); };   // نفس الكلمات بأي ترتيب
-  const twin = () => get("tw20").catch(() => ({}));
+  const twin = () => get("tw21").catch(() => ({}));
   let T = null; const PLAIN = /(^|\s)(ال)?(مفيوح|مفوح)/, AIR = /air[\s-]?(fryer|fried|fry)|اير\s?فراي(ر|د)|(بال|ال)?قلايه(\s+(ال)?هوا[ئي]يه)?|(ال)?هوا[ئي]يه/gi;   // مفيوح: بالماي الحار أو هوا القلاية، بدون زيت
   let LOW = null;                          // أقل دهون لنفس الطبخة. "boiled, NFS" عندهم محسوب معه دهون
   async function foods(M, q) {
@@ -628,7 +628,7 @@ const Db = (() => {
   const both = s => { const n = toks(s).join(" "), t = toks(n.replace(/(^| )(ب|و)?(جوز (ال)?هند|فول (ال)?(سوداني|صويا))(?= |$)/g, " ")); return [...new Set([...t, ...canon(toks(n)).map(x => x[0])])]; };
   const pair = x => { const a = both(x[0]), e = both(x[1]); return e.includes("lamb") ? [a, e].map(L => L.map(w => w === "beef" ? "meat" : w)) : [a, e]; };   // لحم الغنم مو بقر
   let K = null; const AT = new Map(), id = f => [f.src, f.n, f.k, f.p].join("|"); async function kuwait(M, en, half) {
-    try { K ||= (await get("kw20")).map(x => [x, ...pair(x), toks(HOUSE[x[2]][1] + " " + x[8]), both((x[11] ? x[10].slice(3) + " " : "") + (CATS[x[11] || x[10]] || []).join(" ")), toks(x[0]).length]); } catch { return []; } const r = [];
+    try { K ||= (await get("kw21")).map(x => [x, ...pair(x), toks(HOUSE[x[2]][1] + " " + x[8]), both((x[11] ? x[10].slice(3) + " " : "") + (CATS[x[11] || x[10]] || []).join(" ")), toks(x[0]).length]); } catch { return []; } const r = [];
     M = M.map(m => { const w = [...m.keys()][0]; return /^و[ء-ي]{3}/.test(w) ? new Map([...m, [w.slice(1), .95]]) : m; });   // واو العطف
     const one = (m, t, last) => { let b = 0; for (const w of t) { b = Math.max(b, m.get(w) || 0); if (last && last.length > 2 && w.startsWith(last)) b = Math.max(b, .85); } return b > .74 ? b : 0; };
     const heardAs = (m, t) => { const w = [...m.keys()][0]; return w >= "\u0600" && w.length > 3 && !clear(m) && t.some(x => x.length > 3 && Speech.near(w, x) > .9) ? .8 : 0; };   // أسماء إنجليزية بس
@@ -636,6 +636,6 @@ const Db = (() => {
     for (const [x, a, e, h, c, al] of K) { const hit = M.some(m => h.includes([...m.keys()][0])); let s = 0, ok = true, own = 0; M.forEach((m, i) => { const l = half && [...m.keys()][0] === half && half, n = Math.max(one(m, a, l), one(m, e, l), a.some(w => w >= "\u0600") ? 0 : heardAs(m, e)), z = Math.max(n, .9 * one(m, h, l), whole ? .9 * one(m, c, l) : 0); if (!z) ok = false; if (n) own = 1; s += z; }); if (ok) r.push([x, s / M.length + own * .4 * Math.min(1, M.length / al) + (hit ? 1 : 0) + (/^(حليب|لبن|زبادي|روب)( طازج)? كامل/.test(x[0]) ? .2 : 0), whole && M.some(m => toks(HOUSE[x[2]][1]).includes([...m.keys()][0]))]); }   // اسم المطعم بالضبط: أصنافه أول
     return r.sort((a, b) => b[1] - a[1]).slice(0, whole ? 250 : 15).map(([x]) => shopped(x, en)).map((f, i, L) => (AT.set(id(f), [r[i][0][10], whole && r[i][2]]), f));
   }
-  const code = async c => { if (LABEL[c]?.n) return product([c]); const tw = (await twin())[c]; if (tw >= 0) { const x = (await get("kw20"))[tw]; if (x) return { ...shopped(x, false), bc: c }; } const m = await get("m2"), i = (await get("c2/" + Number(c) % m.sh))[Number(c)]; return i == null ? null : product(await row(i)); };
+  const code = async c => { if (LABEL[c]?.n) return product([c]); const tw = (await twin())[c]; if (tw >= 0) { const x = (await get("kw21"))[tw]; if (x) return { ...shopped(x, false), bc: c }; } const m = await get("m2"), i = (await get("c2/" + Number(c) % m.sh))[Number(c)]; return i == null ? null : product(await row(i)); };
   return { find, finder, canon: q => canon(words(brands(q))).map(x => x[0]).join(" "), code, get, toks, house: at => HOUSE[at]?.[0] || "", shop: at => ["mates", "jsmk", "tryone", "kfm", "kdd", "kdcow", "alalali", "cantina", "mf", "almarai", "lusine", "nada", "puck", "baladna", "farmland", "farmmfp", "orea", "oreascan"].includes(at), sec: f => (x => x === "can" ? "sauce" : x)(AT.get(id(f))?.[0]) || "snack", inMenu: f => !!AT.get(id(f))?.[1], cats: L => [...new Set([...Object.keys(CATS), ...L.map(f => AT.get(id(f))?.[0] || "").sort()])].map(s => [s, CATS[s]?.[0] || s.slice(3), L.filter(f => AT.get(id(f))?.[0] === s).length]).filter(c => c[2]) };
 })();
