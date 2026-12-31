@@ -342,7 +342,7 @@ ${k in PLACES ? edHead(k) : ""}<div id="fres">${shelf_("")}</div>${P.length ? `<
   },
   data() { getPacked(); return `<div class="cols solo"><section><h2>انقل سجلك السابق</h2><p class="mute" style="margin-block:4px 12px">اختر ملف ZIP اللي وصلك من تصدير تطبيقك السابق، أو ملفات CSV اللي داخله: التغذية والتمارين والقياسات. تنحفظ كل وجبة على تاريخها. ملف التصدير فيه مجموع كل وجبة فقط، بدون أصنافها ولا أكلاتك الخاصة.</p><input type="file" id="csv" multiple accept=".csv,.zip,text/csv,application/zip" aria-label="ملفات السجل"><label style="margin-top:10px">وحدة الوزن في الملف<select id="unitw"><option value="1">كيلوغرام</option><option value="0.45359237">رطل</option></select></label><p id="csvOut" role="status"></p><div class="acts" id="csvGo"></div></section>
 <section><h2>زر تصدير أكلاتك بأسمائها</h2><p class="mute" style="margin-block:4px 12px">انسخ الزر واحفظه كعلامة في المتصفح، وشغّله وأنت في myfitnesspal.com. يقرأ أكلاتك ووجباتك ووصفاتك ويومياتك وينزلها في ملف واحد.</p><button class="pri" data-a="exporter">انسخ الزر</button></section>
-${web ? appBox() : ""}<section><h2>نسخة احتياطية</h2><div class="acts"><button class="sec" data-a="backup">${web ? "نزّل نسخة من بياناتي" : "انسخ كل بياناتي"}</button></div>${local ? `<h3 style="margin-top:22px">استرجع نسخة</h3><p class="mute" style="margin-block:4px 12px">اختر ملف النسخة. بياناتها تحل محل الموجود على هذا الجهاز.</p><input type="file" id="restore" accept=".json,.txt,application/json" aria-label="ملف النسخة"><p id="restOut" role="status"></p>` : ""}</section></div>`; },
+${web ? appBox() : ""}${web ? `<section><h2>النسخ التلقائي</h2><div data-autobk></div></section>` : ""}<section><h2>نسخة احتياطية</h2><div class="acts"><button class="sec" data-a="backup">${web ? "نزّل نسخة من بياناتي" : "انسخ كل بياناتي"}</button></div>${local ? `<h3 style="margin-top:22px">استرجع نسخة</h3><p class="mute" style="margin-block:4px 12px">اختر ملف النسخة. بياناتها تحل محل الموجود على هذا الجهاز.</p><input type="file" id="restore" accept=".json,.txt,application/json" aria-label="ملف النسخة"><p id="restOut" role="status"></p>` : ""}</section></div>`; },
   goals() {
     const G = goal(), I = G.calc || {}, W = weights().at(-1);
     const f = (id, l, v, x = "") => `<label>${l}<input id="${id}" inputmode="decimal" value="${esc(v ?? "")}" ${x}></label>`;
@@ -1238,7 +1238,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "207083367dda"; let newer = false;
+const VER = "f566546b3489"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
