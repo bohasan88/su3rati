@@ -876,10 +876,10 @@ const by = (t, u, x) => `الأرقام من <a href="${u}" target="_blank" rel=
   prolife: by("ملصقات أكياس برولايف", "https://prolifesnacks.com", "."), prolifescan: by("مسح ملصق في Open Food Facts", "https://world.openfoodfacts.org/product/6277000103886", "، بدون صورة، فقارنها بالكيس أول مرة."),
   orea: by("ملصق كيس أوريا", "https://world.openfoodfacts.org/brand/orea", "، من صورته في Open Food Facts."), oreascan: by("مسح ملصق في Open Food Facts", "https://world.openfoodfacts.org/product/2341082040170", "، بدون صورة، فقارنها بالكيس أول مرة."),
   cantina: by("Nutrina، موزّعهم بالكويت", "https://shop.nutrinatrading.com/category/cantina-maria-products/", "، وحجم XL مطابق للملصق."),
-  mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.",
+  mates: by("موقع Mates الرسمي", "https://mateskwt.com", "، للحبة الواحدة."), portion: "الأرقام من صورة منيو Portion.", naya: "الأرقام من صورة منيو Naya Eatery.", meat: "الأرقام من صورة منيو M.E'AT.", oxygen: "الأرقام من صورة منيو Oxygen Eatery.", hunnys: "الأرقام من صورة منيو Hunny's الموثّق.",
   kisr: by("تحليل معهد الكويت للأبحاث العلمية", "https://www.langual.org/Download/Documents/Literature/Kuwaiti%20food%20composition%20tables%20-%20Composite%20dishes,%202018%20ed.pdf", " لطبخ البيت. أكل المطاعم ممكن يكون دهنه أكثر. اكتب وزنك بالغرام."),
 };
-const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen jsmk mates kfm kdd kdcow alalali cantina mf almarai lusine nada puck baladna farmland farmmfp orea prolife fdc".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
+const TRUE_ = new Set("usda kisr pick ananas lean balance locarb lineupfit fida naya oxygen hunnys jsmk mates kfm kdd kdcow alalali cantina mf almarai lusine nada puck baladna farmland farmmfp orea prolife fdc".split(" "));   // من الجهة نفسها أو مختبر. لورين كاتب إنها تقريبية، وPortion وMeat صورة بدون توثيق، وtryone من موقع بيع
 const sure = f => f.v === 1 || TRUE_.has(f.src) && !f.odd, tick = f => sure(f) ? ` <i class="vok" role="img" aria-label="أرقام موثّقة" title="أرقام موثّقة">✓</i>` : "";
 const kept = f => { const L = mine("f-"); return f.bc && L.find(x => x.bc === f.bc) || L.find(x => norm(x.n) === norm(f.n)); };   // نتيجة بحث محفوظة عنده
 const keepTo = f => { const h = Db.house(f.src), shop = f.bc || Db.shop(f.src); return { w: shop ? "shop" : h ? "out" : "home", ...(h && { s: shop ? Db.sec(f) : h }) }; };   // المكان المقترح، ويغيّره بعد الحفظ
@@ -892,10 +892,11 @@ async function dbFind(q) {
   let r; try { r = await Db.find(q, 25); } catch { r = { items: [], foods: [], local: [], off: true }; }
   if ($("#q")?.value === q) { const menu = r.local.length > 15 ? r.local.filter(Db.inMenu) : []; dbLast = { q, ...r, L: [...r.items, ...r.foods, ...r.local], menu, cats: Db.cats(menu) }; dbShow(); }
 }
+const mg = v => v == null ? "؟" : r1(v), lack = f => { const n = MAC.filter(k => f[k] == null).map(k => NAMES[k]); return n.length ? `المنيو ما كتب ${n.length > 2 ? "الماكروز" : "ال" + n.join(" وال")}` : ""; };   // رقم ناقص نقوله، ما نحطه صفر
 const ODD = [, "السعرات ما تركب على الماكروز، راجع المنيو أو الملصق", "رقمه غريب على نوعه، لا تعتمده إلا إذا طابق الملصق", "كان مسجل بأرقام الحصة وحوّلناه لـ 100 غ، قارنه بالملصق"];
 function dbShow() {                      // قسمين منفصلين: الموثوق فوق دايماً، وغير الموثوق تحته
   const o = $("#dbres"), r = dbLast; if (!o) return; const twin = f => r.items.filter(x => x.n === f.n).length > 1;
-  const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}${f.pk && twin(f) ? "، العبوة " + esc(f.pk) : ""}<br>بروتين ${r1(f.p)}، كارب ${r1(f.c)}، دهون ${r1(f.f)}${f.odd ? "<br>" + ODD[f.odd] : (f.src === "off" || f.bc) && !f.v ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`;
+  const row = (f, i) => `<div class="item"><button type="button" data-a="dbpick" data-n="${i}"><b dir="auto">${esc(f.n)}${tick(f)}</b><small>${f.ar ? esc(f.ar) + "<br>" : ""}${r0(f.k)} سعرة، ${esc(f.u)}${f.pk && twin(f) ? "، العبوة " + esc(f.pk) : ""}<br>بروتين ${mg(f.p)}، كارب ${mg(f.c)}، دهون ${mg(f.f)}${lack(f) ? "<br>" + lack(f) : ""}${f.odd ? "<br>" + ODD[f.odd] : (f.src === "off" || f.bc) && !f.v ? "<br>رفعها الناس، قارنها بالملصق" : ""}</small></button>${keepBtn(f, i, "txt")}</div>`;
   const box = $("#menu"), menu = r.cats?.length > 1, at = new Map(r.L.map((f, i) => [f, i])), rows = L => L.map(f => row(f, at.get(f))).join("");
   const local = menu ? r.local.filter(f => !Db.inMenu(f)) : r.local, all = r.foods[0]?.basic ? [...r.foods, ...local, ...r.items] : r.part ? [...local, ...r.foods, ...r.items] : [...local, ...r.items.filter(sure), ...r.items.filter(f => !sure(f)), ...r.foods], yes = all.filter(sure), mineOk = mine("f-").filter(x => x.v === 1 && x.g && x.b), no = all.filter(f => !sure(f) && !mineOk.some(x => f.g && toks(f.n).some(w => toks(x.b).includes(w)) && Math.abs(f.k / f.g - x.k / x.g) < .015 && ["p", "c", "f"].every(m => Math.abs(f[m] / f.g - x[m] / x.g) < .006)));   // النسخة الغير موثوقة من صنف محفوظ وموثوق ما تطلع
   if (menu && box) {                     // كتب اسم مطعم: قائمته بالأقسام فوق، ووجباته هو أول قسم
@@ -922,7 +923,7 @@ function live() {
   if (!S.dlg) return; leftNow();
   if ($(".grams .opt") && qtyBox().i) { const b = qtyBox(), v = num(b.i.value); for (const o of document.querySelectorAll("[data-a=gram]")) o.setAttribute("aria-pressed", +o.dataset.v === v && b.g); }
   if ($("#svn") && qtyBox().i) servLive();
-  if ($("#tk")) { const f = S.dlg.a.f, t = total([{ ...f, q: servings(f) || 1e-9 }]); $("#tk").textContent = r0(t.k) + " سعرة"; $("#tm").textContent = `بروتين ${r1(t.p)} غ، كارب ${r1(t.c)} غ، دهون ${r1(t.f)} غ`; }
+  if ($("#tk")) { const f = S.dlg.a.f, t = total([{ ...f, q: servings(f) || 1e-9 }]); $("#tk").textContent = r0(t.k) + " سعرة"; $("#tm").textContent = `بروتين ${f.p == null ? "؟" : r1(t.p) + " غ"}، كارب ${f.c == null ? "؟" : r1(t.c) + " غ"}، دهون ${f.f == null ? "؟" : r1(t.f) + " غ"}` + (lack(f) ? ". " + lack(f) : ""); }
   if ($("#lsum")) $("#lsum").innerHTML = lookSum(S.dlg.a); if ($("#laim")) $("#laim").innerHTML = aims_(S.dlg.a);
   if ($("#psum")) $("#psum").innerHTML = ringBox({ k: num($("#pk").value), c: num($("#pc").value), f: num($("#pf").value), p: num($("#pp").value) });
   if ($("#mt")) $("#mt").textContent = r0(burn()) + " سعرة";
@@ -1249,7 +1250,7 @@ function restoreText(text) {
 }
 document.addEventListener("change", e => { if (e.target.id === "restore" && e.target.files[0]) restore(e.target.files[0]); });
 /* نسخة أحدث وهو فاتح التطبيق من قبل: نتأكد كل ما رجع له، ونحدّث إذا ما كان فاتح شاشة */
-const VER = "58d5e442efb0"; let newer = false;
+const VER = "bf6fec988410"; let newer = false;
 async function checkNew() { if (!web || VER === "dev" || !navigator.onLine) return; try { const v = (await (await fetch("ver.json", { cache: "no-store" })).json()).v; newer = v !== VER && sessionStorage.getItem("tried") !== v && v; } catch {} takeNew(); }
 function takeNew() { if (!newer || dlg.open || document.visibilityState !== "visible") return; sessionStorage.setItem("tried", newer); location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkNew(); }); dlg.addEventListener("close", () => setTimeout(takeNew, 300)); checkNew();
